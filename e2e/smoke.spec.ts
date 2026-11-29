@@ -61,7 +61,10 @@ async function expectWon(page: Page): Promise<void> {
     page.getByRole('heading', { level: 2, name: 'You cleared the board' }),
   ).toBeVisible();
   await expect(page.getByText(`${plan.safeCells} of ${plan.safeCells}`)).toBeVisible();
-  await expect(status(page)).toHaveText(/^You cleared the board in \d/);
+  // The last click opens cells and then wins, in one command: the region says both, in that order (M3-T15).
+  await expect(status(page)).toHaveText(
+    /^(Revealed .+ at row \d+, column \d+\.|Opened \d+ cells\.)? ?You cleared the board in \d/,
+  );
   await expect(
     page.getByRole('img', { name: 'Finished board, 9 by 9. You cleared the board.' }),
   ).toBeVisible();

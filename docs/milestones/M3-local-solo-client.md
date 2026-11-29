@@ -7,7 +7,7 @@
 ## Conversation Handoff Package
 
 1. **Project context.** Browser-based competitive Minesweeper in TypeScript, OOP, pnpm monorepo (`packages/engine`, `packages/protocol`, `apps/server`, `apps/web`). MVP: 1v1 race on an identical seeded board with a guaranteed shared safe opening, plus solo time-attack. The client's UI talks only to a `GameSession` interface; `LocalSession` runs the engine in the browser now and `RemoteSession` will talk to the server in M5. The engine is pure and deterministic.
-2. **Tasks:** M3-T01 to M3-T08, in order.
+2. **Tasks:** M3-T01 to M3-T08, in order; then M3-T09 to M3-T15, which came from the milestone review (`docs/reviews/M3-review.md`). M3 is tagged `m3-complete` only after M3-T11 is done (developer decision of 2026-11-28); M3-T12 and M3-T14 do not block the tag.
 3. **Prerequisites and baseline:** tag `m2-complete`. Copy the actual exported signatures of `createGame`, `Game`, `GameView`, `GameEvent`, `Command`, `PRESETS`, `GameResult` from `packages/engine/src/index.ts` before starting.
 4. **Locked decisions:** ADR-001..009; React + Vite + Zustand + Tailwind with CSS-variable tokens; Canvas 2D board behind `BoardRenderer`; the `GameSession` shape in the roadmap plan's canonical names; time is stamped by the session, never by the engine; desktop-first (D-08 working assumption).
 5. **Deliverables:** web app shell with design tokens; `GameSession`, `LocalSession`, `Clock`; `CanvasBoardRenderer`; `InputController`; screens (menu, play, result); restart and retry; local stats; accessibility basics; Playwright smoke test in CI.
@@ -122,4 +122,101 @@
 - **Acceptance criteria:** CI green with the browser job; tag `m3-complete` after review.
 - **Relevant skills:** baseline; `/accessibility-review`; `/requesting-code-review`.
 - **Documentation updates:** `DEVELOPMENT_GUIDE.md` (running e2e), `ROADMAP.md`, `CHANGELOG.md`.
-- *(Done in M3-T08: a live region (`AnnouncerProvider`, `useAnnounce`, `src/a11y/announcements.ts`) for game started, cursor cell, reveal, flag, win and loss; the play board as an `application` with a key help, the ring on keyboard focus (`InputControllerOptions.onCursorChange`), a skip link; R and Shift+R only inside the game region (developer decision of 2026-11-27); `@playwright/test` 1.65.0, `playwright.config.ts`, `e2e/smoke.spec.ts` (mouse win, keyboard-only win, skip link, scoped R) and `e2e/support/winningPlan.ts`, run by `pnpm test:e2e` as a step of the `ci` job instead of a second job; `docs/a11y-findings.md` with 7 open findings for M10-T05. No canonical name and no fixed interface changed. The sandbox of the task had no Chromium, so the browser specs were run by the developer; see `DECISIONS.md`, "Accessibility basics and the end-to-end test (M3-T08)". M3 is now waiting for its review (Prompt F), then the tag `m3-complete`.)*
+- *(Done in M3-T08: a live region (`AnnouncerProvider`, `useAnnounce`, `src/a11y/announcements.ts`) for game started, cursor cell, reveal, flag, win and loss; the play board as an `application` with a key help, the ring on keyboard focus (`InputControllerOptions.onCursorChange`), a skip link; R and Shift+R only inside the game region (developer decision of 2026-11-27); `@playwright/test` 1.65.0, `playwright.config.ts`, `e2e/smoke.spec.ts` (mouse win, keyboard-only win, skip link, scoped R) and `e2e/support/winningPlan.ts`, run by `pnpm test:e2e` as a step of the `ci` job instead of a second job; `docs/a11y-findings.md` with 9 open findings for M10-T05 (written as 7, counted again in M3-T10). No canonical name and no fixed interface changed. The sandbox of the task had no Chromium, so the browser specs were run by the developer; see `DECISIONS.md`, "Accessibility basics and the end-to-end test (M3-T08)". M3 is now waiting for its review (Prompt F), then the tag `m3-complete`.)*
+
+---
+
+## Tasks from the milestone review
+
+Added after `docs/reviews/M3-review.md` (2026-11-28). Finding IDs (I1 to I5, M1 to M7) are the review's. M3-T09, M3-T10, M3-T13 and M3-T15 were done in the review conversation (Prompt F1, one pull request); the other three need a real browser or a person and are done in their own conversations.
+
+### M3-T09 M3 close-out: tracker cells, session log, README status, CHANGELOG, review on record
+
+- **Objective:** `main` carries the M3 close-out, so the tag can sit on a tree that tells the truth (review I1, M6).
+- **Description:** documentation only, as `d8c91eb` was for M1 and `9ee9955` for M2.
+- **Prerequisites:** M3-T08 merged.
+- **Implementation guidance:** commit the `ROADMAP.md` cells of M3-T08 and the session log `docs/workflow/sessions/2026-11-28-M3-T08.md` as they are in the snapshot; add `docs/reviews/M3-review.md`; replace the README status paragraph; add the seven follow-up rows and change the task count everywhere it is written (90 to 97); CHANGELOG entries.
+- **Expected output:** changed docs only.
+- **Testing requirements:** none (no code). `pnpm check:links` and `pnpm format:check` pass.
+- **Acceptance criteria:** the M3-T01 to M3-T08 rows have PR, commit and date that match `GIT_STATE.txt`; the review is committed; `grep` finds no "90 tasks" outside historical entries.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ROADMAP.md`, `CHANGELOG.md`, `README.md`, `CLAUDE.md`, `PROJECT_OVERVIEW.md`, `DEVELOPMENT_GUIDE.md`, `docs/workflow/HOW_TO_USE.md`.
+- *(Done in the review conversation. After the merge, fill the PR, commit and date cells of M3-T09, T10, T13 and T15; the tag waits for M3-T11.)*
+
+### M3-T10 Fix documentation drift after M3-T08
+
+- **Objective:** no comment or document says the opposite of the code (review I2, M1, M7).
+- **Description:** comments and docs only; no behavior changes.
+- **Prerequisites:** M3-T08.
+- **Implementation guidance:** `restartKeys.ts` and `restartKeys.test.ts` headers (the handler is on the game region, not the window); the `BoardCanvas` TSDoc (it has `interactive`, `label`, `canvasId`, `describedBy`); `DEVELOPMENT_GUIDE.md`, the M3-T06 test bullet; `ARCHITECTURE.md` and `DECISIONS.md` on what CI proved for PR #38 (run 46129502125, `success`, conclusion only); the count of open findings in `docs/a11y-findings.md` (9: 2 major, 7 minor) and the two places that repeated 7.
+- **Expected output:** edited comments and docs.
+- **Testing requirements:** `pnpm format:check`, `pnpm lint`, `pnpm check:links`, `pnpm docs:api` and the whole suite still pass; no test file changes except a header comment.
+- **Acceptance criteria:** none of the five statements of the review's I2 and M1 survives; `git diff` of `*.ts` and `*.tsx` shows comments only.
+- **Relevant skills:** baseline.
+- **Documentation updates:** as above.
+- *(Done in the review conversation.)*
+
+### M3-T11 Manual check before the tag
+
+- **Objective:** the acceptance criteria that only a person can meet have a record (review I3, section 4.1 of the review).
+- **Description:** a checklist run by the developer in a real browser, and a first pass with a real screen reader. No code, unless it finds a defect, which becomes its own task.
+- **Prerequisites:** M3-T10 and M3-T15; M3-T12 first if it is done, so the check sees the final behavior.
+- **Implementation guidance:** (1) `pnpm --filter web dev` (or `build` and `preview`), the "Playing the app by hand" list in `DEVELOPMENT_GUIDE.md`: each of the three difficulties, to a win and to a loss, with the mouse and again with the keyboard alone; both themes; the expert board at your usual window width and with the window made narrower (does it stay smooth, does the wrapper scroll); the restart keys, including that `R` does nothing with the focus on the theme button and that `Ctrl+R` reloads; the records table after a reload and after junk in `minesweeper.stats`. (2) A screen reader (NVDA with Firefox or Chrome on Windows, or VoiceOver with Safari on macOS), the "Screen reader (expected, not heard)" table of `docs/a11y-findings.md`: does the board read as "application", is the key help too long to hear on every focus, does the live region say the cell on each arrow key, is the end of the game said once or twice and is that noisy (R1, R2, U2). (3) Write what was seen, with the date, browser and screen reader, in `docs/a11y-findings.md` (change the "Pass on paper" cells that were tried) and in the session log.
+- **Expected output:** an edited `docs/a11y-findings.md`, a session log entry, and a list of defects found (each a proposed task).
+- **Testing requirements:** none (manual). Say plainly what was not tried.
+- **Acceptance criteria:** the "manual check on an expert board is smooth" (M3-T03) and "a manual play-through works for all three presets" (M3-T05) criteria are recorded as done, with the date; R1 is either confirmed, changed or kept open with a reason.
+- **Relevant skills:** baseline; `/accessibility-review`.
+- **Documentation updates:** `docs/a11y-findings.md`, `ROADMAP.md`, `CHANGELOG.md`.
+- *(Blocks the tag `m3-complete`. Needs a person with a browser and a screen reader.)*
+
+### M3-T12 The game region takes the focus on a click inside it
+
+- **Objective:** `R` and `Shift+R` keep working after a click on something inside the game that cannot take the focus (review I4).
+- **Description:** the restart handler is on `GameRegion` (M3-T08, WCAG 2.1.4). A click on text, the HUD or the finished board (a non-focusable `img`) moves the focus to `body`, outside the region, so the key stops working while the hint beside it says to press it.
+- **Prerequisites:** M3-T08.
+- **Implementation guidance:** give `GameRegion` `tabIndex={-1}` so a click inside it focuses the region and the listener stays scoped to it (no window listener, so 2.1.4 still holds); remove the focus outline for that element only (it is not a control); state the condition in `RestartHint` ("while the focus is in the game") if the wording stays short; update `docs/a11y-findings.md` O1 and the `README.md` sentence. Check with Chromium before and after: jsdom does not move the focus on a click.
+- **Expected output:** `App.tsx`, `RestartHint.tsx`, an e2e check, docs.
+- **Testing requirements:** an e2e test: finish a game, click the finished board, press `R`, a new game starts; a jsdom test that the region has `tabindex="-1"` and no `keydown` listener is on the window; the existing scoped-R tests still pass.
+- **Acceptance criteria:** tests pass in CI; the manual check of M3-T11 includes this case.
+- **Relevant skills:** baseline; `/accessibility-review`.
+- **Documentation updates:** `ARCHITECTURE.md`, `docs/a11y-findings.md`, `README.md`.
+- *(Needs Chromium to show the behavior, so it is done in its own conversation, ideally before M3-T11.)*
+
+### M3-T13 Coverage threshold for `apps/web`
+
+- **Objective:** a task that ships client logic without a test turns CI red, as it does for the engine (review I5).
+- **Description:** one entry in the `thresholds` of `vitest.config.ts`.
+- **Prerequisites:** M3-T08.
+- **Implementation guidance:** the same numbers as the engine (95% statements, functions and lines; 90% branches), which sit 3 to 5 points under the real values (98.3% statements, 95.1% branches, 99.5% functions, 99.3% lines). `main.tsx` has no test and stays as it is.
+- **Expected output:** `vitest.config.ts`, `DEVELOPMENT_GUIDE.md`, `ARCHITECTURE.md`.
+- **Testing requirements:** set the entry too high first and see the run fail naming `apps/web`; set the real numbers and see it pass; take away the tests of the screens, the app shell and the statistics and see it fail again.
+- **Acceptance criteria:** `pnpm test:coverage` passes with the entry and fails without those tests.
+- **Relevant skills:** baseline.
+- **Documentation updates:** as above.
+- *(Done in the review conversation: red at 100% (98.27 / 95.09 / 99.46 / 99.33), green at 95/90/95/95, and 72.5% statements, 70.1% branches without the tests of the screens, the app shell and the statistics.)*
+
+### M3-T14 End-to-end: a loss, a retry and the records after a reload
+
+- **Objective:** the browser covers what only jsdom covers now (review M3).
+- **Description:** more Playwright specs against the production build.
+- **Prerequisites:** M3-T08.
+- **Implementation guidance:** with the fixed seed of `e2e/support/seed.ts`: click a mine (from `planWin`'s board facts) and check the result screen and that the live region says the loss and no position; `Shift+R` and "Retry this board" give the same board (the same cell loses again) and leave the records table unchanged; after a win, "Your records" shows one game and one win, a reload keeps it, and junk in `minesweeper.stats` set through the page is ignored. Keep no retries.
+- **Expected output:** `e2e/*.spec.ts`, helpers if needed.
+- **Testing requirements:** the specs pass locally and in CI; each fails when the behavior it checks is broken (try one mutation).
+- **Acceptance criteria:** CI green with the new specs.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `DEVELOPMENT_GUIDE.md` (what the e2e specs cover), `ARCHITECTURE.md`, `CHANGELOG.md`.
+- *(Needs Chromium, so it is done in its own conversation.)*
+
+### M3-T15 Announce every message of one command, in order
+
+- **Objective:** a command with two events is heard in full (review M2).
+- **Description:** the winning reveal sends `cellsRevealed` then `gameWon`, and a chord that reaches a mine sends `cellsRevealed` then `gameLost`. `PlayScreen` announces each, React renders once, and the region showed only the last.
+- **Prerequisites:** M3-T08.
+- **Implementation guidance:** the fix lives in `AnnouncerProvider` and nowhere else: the messages of one tick are joined with a space in order; a message identical to the one just before it in the tick is dropped (StrictMode runs the start-of-game announcement twice); the list is emptied in a layout effect after the commit, so nothing reaches the next tick. No timer and no queue: a queue could delay or pile up messages behind a fast typist, and a timer would add a source of flakiness to every test. The developer's rule was: fix it unless a document contradicts it or it costs something; no document does (`ARCHITECTURE.md` and `docs/a11y-findings.md` only said what each message is), and nothing is delayed, so it was fixed.
+- **Expected output:** `src/a11y/Announcer.tsx`, tests, the e2e check of the win message, docs.
+- **Testing requirements:** in `Announcer.test.tsx`, messages of one tick are one message in order, three messages keep their order, the next tick starts afresh, an identical neighbor is dropped but a repeat later is kept, a repeated message of a later tick is a new element, StrictMode behaves the same; in `App.a11y.test.tsx`, the winning reveal and a chord that opens a cell and then hits a mine, through the real app. Hand mutations: batch never cleared, no duplicate check, last message only, no separator.
+- **Acceptance criteria:** tests fail on the old provider for the right reason and pass on the new one; each mutation fails a test; `e2e/smoke.spec.ts` no longer anchors the win message at its start.
+- **Relevant skills:** baseline; `/accessibility-review`.
+- **Documentation updates:** `ARCHITECTURE.md` ("One live region"), `docs/a11y-findings.md` (R2 and the screen reader table), `CHANGELOG.md`.
+- *(Done in the review conversation. Known and accepted: the end-of-game message is longer now, which is for the screen reader pass of M3-T11 to judge. The e2e spec change was not run by the author (no Chromium); CI is the first run.)*

@@ -4,7 +4,7 @@
 
 A browser-based competitive Minesweeper: 1v1 races on an identical seeded board with a guaranteed safe opening, plus solo time-attack with leaderboards. TypeScript, pnpm monorepo, a deterministic engine and a server-authoritative backend. Inspired by the competitive feel of TETR.IO, not a copy of it.
 
-**Status:** M0 Foundations, M1 Engine core and M2 Deterministic engine are done and tagged. M3 Local solo client has started: the web app shell and design tokens (M3-T01), the `GameSession` seam with `LocalSession` (M3-T02) the canvas board renderer (M3-T03), the input controller (M3-T04) and the screens (M3-T05: menu, play, result) are in place, so the game can be played in the browser; the restart keys and retry (M3-T06), the local statistics (M3-T07) and the accessibility basics with the Playwright smoke test (M3-T08: live region, focus ring on keyboard focus, skip link, `pnpm test:e2e`) are in. M3 is complete and waits for its review. [ROADMAP.md](ROADMAP.md) has the status of every task. License: all rights reserved until launch ([ADR-008](docs/adr/ADR-008-license.md), [LICENSE](LICENSE)).
+**Status:** M0 Foundations, M1 Engine core and M2 Deterministic engine are done and tagged. M3 Local solo client is built (M3-T01 to M3-T08): the game can be played in the browser with the mouse and the keyboard, with restart keys, local records, a live region for screen readers and a Playwright smoke test in CI. Its milestone review is on record ([docs/reviews/M3-review.md](docs/reviews/M3-review.md)); the follow-ups M3-T09, M3-T10, M3-T13 and M3-T15 are done, and M3 is tagged after the manual check M3-T11. [ROADMAP.md](ROADMAP.md) has the status of every task. License: all rights reserved until launch ([ADR-008](docs/adr/ADR-008-license.md), [LICENSE](LICENSE)).
 
 ## Setup
 
@@ -84,7 +84,7 @@ The mouse acts when you release the button, over the cell where you release it. 
 | Read this | For |
 |---|---|
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | The concept, the MVP, what is out of scope, a glossary |
-| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 90 tasks |
+| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 97 tasks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Diagrams, package layout, dependency rule, canonical names |
 | [DECISIONS.md](DECISIONS.md) | ADR index, open decisions, dependency pins |
 | [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | Git workflow, tooling, tests, CI, the task loop |

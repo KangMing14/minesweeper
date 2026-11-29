@@ -67,7 +67,9 @@ function watchPixelRatio(onChange: () => void): () => void {
  * changes size, the window resizes, the pixel ratio changes, the system switches between light and dark, or
  * the page's `data-theme` attribute changes. It sizes itself to the width of its own wrapper, so put it in a
  * container that has a width. If the browser gives no 2D drawing context it shows a message instead.
- * Keyboard play and screen-reader support arrive with M3-T04 and M3-T08; for now the canvas has a name only.
+ * The canvas is a read-only `img` by default; with `interactive` (the play screen) it is a keyboard widget
+ * with `role="application"`, which the input controller (M3-T04) attaches to. `label`, `canvasId` and
+ * `describedBy` name it and tie it to the skip link and the key help (M3-T08).
  *
  * @example
  * ```tsx
