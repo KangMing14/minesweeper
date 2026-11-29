@@ -1,6 +1,7 @@
-// M3-T06. The restart hotkeys: R and Shift+R. They are handled on the window and not by the `InputController`,
-// which leaves R alone on purpose (M3-T04), so one handler serves the play screen and the result screen
-// whatever has the focus.
+// M3-T06, scoped in M3-T08. The restart hotkeys: R and Shift+R. They are not handled by the `InputController`,
+// which leaves R alone on purpose (M3-T04). One handler serves the play screen and the result screen, and the
+// app attaches it to the game region and not to the window, so it is heard only while the focus is inside the
+// game (WCAG 2.1.4, developer decision of 2026-11-27). There is deliberately no listener on the window.
 
 /** What the restart keys ask for. */
 export interface RestartKeysHandlers {

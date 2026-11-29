@@ -10,7 +10,7 @@ Written in M3-T08 with the `accessibility-review` checklist (WCAG 2.1 AA), for t
 
 ### Summary
 
-**Open issues:** 7 | **Critical:** 0 | **Major:** 2 | **Minor:** 5
+**Open issues:** 9 | **Critical:** 0 | **Major:** 2 | **Minor:** 7
 
 Decided and done in M3-T08: the board is a named `application` (it was a focusable `img`); the keyboard ring shows on keyboard focus; cursor moves, reveals, flags and the end of a game go to a live region; a skip link exists; `R` and `Shift+R` work only inside the game region (developer decision of 2026-11-27, option A of the three that M3-T06 listed).
 
@@ -46,7 +46,7 @@ Decided and done in M3-T08: the board is a named `application` (it was a focusab
 | # | Issue | WCAG | Severity | Recommendation |
 |---|-------|------|----------|----------------|
 | R1 | The play board is `role="application"` named "Minesweeper board, 9 by 9". `application` makes most screen readers pass keys to the page, which the board needs, and hides the canvas's lack of structure. A real grid of buttons would give per-cell semantics but costs the Canvas renderer (ADR-005). | 4.1.2 Name, role, value | 🟡 Major (until tried) | Try NVDA+Firefox/Chrome, JAWS, VoiceOver. If `application` is poorly supported, add `aria-roledescription` or move to an offscreen `grid` that mirrors the view (decision for M10-T05). |
-| R2 | At the end of a game the live region says "You hit a mine. Game over." or "You cleared the board in 12.3 seconds." and the result heading, which takes the focus, says "You hit a mine" or "You cleared the board". A screen reader may read both. | 4.1.3 Status messages | 🟢 Minor | Listen to it. If it is noisy, drop the end-of-game message from the region and keep the heading, or keep the time in the region only. |
+| R2 | At the end of a game the live region says what the last command opened and then the outcome, as one message (since M3-T15; before, only the outcome was heard): "Opened 14 cells. You cleared the board in 12.3 seconds." or "You hit a mine. Game over." (a plain click on a mine opened nothing), and the result heading, which takes the focus, says "You hit a mine" or "You cleared the board". A screen reader may read both. | 4.1.3 Status messages | 🟢 Minor | Listen to it. If it is noisy, drop the end-of-game message from the region and keep the heading, or keep the time in the region only. |
 | R3 | The HUD readouts (time, mines left) are plain text and not live (a tenth-of-a-second announcement would be noise). Mines left is not spoken when a flag is placed. | 4.1.3 Status messages | 🟢 Minor | Consider "Flag placed at row 3, column 4. 9 mines left." and a key that reads the clock. |
 | R4 | Announcements are built from engine events only (`describeEvent`). A loss names no cell: `gameLost.mineIndex` stays out of every message, so the live region needs no race-specific code and cannot leak a mine position (D-14). | n/a | ✅ Pass | Keep it so when `RemoteSession` arrives (M5-T06); the leak test of M5-T05 should include the live region. |
 
@@ -82,7 +82,7 @@ Computed by the existing tests, not seen in a browser.
 | Arrow key | "Row 4, column 5, hidden" | Spoken through the polite live region, which a screen reader in focus mode may or may not read. |
 | Space on a hidden cell | "Revealed 2 at row 4, column 5." or "Opened 14 cells." | None known. |
 | F | "Flag placed at row 4, column 5." | R3: mines left is not said. |
-| End of a game | "You cleared the board in 12.3 seconds." then the heading | R2. |
+| End of a game | "Opened 14 cells. You cleared the board in 12.3 seconds." (one message), then the heading | R2. |
 | Result board | image "Finished board, 9 by 9. You cleared the board." | P1. |
 
 ### Priority fixes

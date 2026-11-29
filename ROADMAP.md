@@ -8,14 +8,14 @@ Full task details live in `docs/milestones/`; the plan is `docs/superpowers/plan
 
 ## Milestone index
 
-Twelve milestones, 90 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
+Twelve milestones, 97 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
 
 | ID | Milestone | Tasks | Depends on | Exit criteria | File | Tag |
 | --- | --- | --- | --- | --- | --- | --- |
 | M0 | Foundations | 11 | spec approved | CI green on wired monorepo; docs and ADR-001..008 committed; tag `m0-complete` | [`M0-foundations.md`](docs/milestones/M0-foundations.md) | `m0-complete` |
 | M1 | Engine core | 10 | M0 | Playable-in-tests engine; public API exported and documented | [`M1-engine-core.md`](docs/milestones/M1-engine-core.md) | `m1-complete` |
 | M2 | Deterministic engine | 10 | M1 | Seeded boards, command log, replay; golden-seed tests pass in Node and a browser | [`M2-deterministic-engine.md`](docs/milestones/M2-deterministic-engine.md) | `m2-complete` |
-| M3 | Local solo client | 8 | M2 | Playable solo game in the browser; Playwright smoke test green | [`M3-local-solo-client.md`](docs/milestones/M3-local-solo-client.md) | `m3-complete` |
+| M3 | Local solo client | 15 | M2 | Playable solo game in the browser; Playwright smoke test green; review follow-ups done, including the manual check M3-T11 | [`M3-local-solo-client.md`](docs/milestones/M3-local-solo-client.md) | `m3-complete` |
 | M4 | Mode framework and ghost race | 5 | M2, M3 | `GameMode` registry; race against your ghost; ADR-010 | [`M4-mode-framework-ghost-race.md`](docs/milestones/M4-mode-framework-ghost-race.md) | `m4-complete` |
 | M5 | First networked race | 8 | M4 | Two browsers race on localhost and a second LAN device | [`M5-first-networked-race.md`](docs/milestones/M5-first-networked-race.md) | `m5-complete` |
 | M6 | Match lifecycle and reconnection | 5 | M5 | Fault-injection suite green; ADR-011 | [`M6-lifecycle-reconnection.md`](docs/milestones/M6-lifecycle-reconnection.md) | `m6-complete` |
@@ -90,7 +90,16 @@ File: `docs/milestones/M3-local-solo-client.md`. Tag when finished: `m3-complete
 | M3-T05 | Game lifecycle, screens and difficulty         | Done        |#35|25ce9b2|2026-11-26|
 | M3-T06 | Restart, retry same board, new board           | Done        |#36|a21870b|2026-11-27|
 | M3-T07 | Local statistics                               | Done        |#37|d8b9d13|2026-11-27|
-| M3-T08 | Accessibility basics and end-to-end smoke test | Done        |     |        |         |
+| M3-T08 | Accessibility basics and end-to-end smoke test | Done        |#38|f39fced|2026-11-28|
+| M3-T09 | M3 close-out: tracker cells, session log, README status, CHANGELOG, review on record (review I1, M6) | Done |  |  |  |
+| M3-T10 | Fix documentation drift after M3-T08 (review I2, M1, M7) | Done |  |  |  |
+| M3-T11 | Manual check before the tag: expert board, three presets, both themes, a screen reader (review I3) | Not started |  |  |  |
+| M3-T12 | The game region takes the focus on a click inside it, so R keeps working (review I4) | Not started |  |  |  |
+| M3-T13 | Coverage threshold for `apps/web` (review I5) | Done |  |  |  |
+| M3-T14 | End-to-end: a loss, a retry and the records after a reload (review M3) | Not started |  |  |  |
+| M3-T15 | Announce every message of one command, in order (review M2) | Done |  |  |  |
+
+M3 is tagged `m3-complete` only after M3-T11 is `Done` (developer decision of 2026-11-28). M3-T12 and M3-T14 do not block the tag.
 
 ## M4 Mode Framework and Ghost Race
 
@@ -199,4 +208,4 @@ File: `docs/milestones/M11-launch-readiness.md`. Tag when finished: `m11-complet
 | M11-T05 | Launch checklist and legal basics | Not started |     |        |         |
 | M11-T06 | Public launch and feedback loop   | Not started |     |        |         |
 
-_Total tasks: 90._
+_Total tasks: 97._

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachRestartKeys } from './restartKeys.js';
 
-// M3-T06. R starts another board of the same difficulty and Shift+R retries the same board. The handler sits
-// on the window because the input controller leaves R alone (M3-T04), and it must never take a key that the
-// browser or a text field needs.
+// M3-T06. R starts another board of the same difficulty and Shift+R retries the same board, and the handler
+// must never take a key that the browser or a text field needs. These tests use `window` only as a handy
+// `EventTarget`: the function listens on whatever it is given, and the app gives it the game region
+// (M3-T08), so that scope is tested in `App.test.tsx`, not here.
 
 const detachers: (() => void)[] = [];
 function setup(): { newBoard: ReturnType<typeof vi.fn>; retry: ReturnType<typeof vi.fn> } {
