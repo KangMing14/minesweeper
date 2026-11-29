@@ -373,6 +373,57 @@ describe.each([
     expect(screen.queryByRole('region', { name: 'Game' })).toBeNull();
   });
 
+  // M3-T12 (review I4). A click on text, on the HUD or on the finished board (a canvas that cannot take the
+  // focus) moves the focus to the nearest ancestor that can. With tabindex="-1" that is the region itself and
+  // not <body>, so R keeps working, and the listener stays on the region (WCAG 2.1.4). jsdom does not move the
+  // focus on a click, so what a click does is proved by the Playwright spec; these tests pin the pieces.
+  it('makes the game region focusable by a click or a script, but not by Tab, on the play and result screens', () => {
+    const { factory } = setup();
+    start();
+    const playRegion = screen.getByRole('region', { name: 'Game' });
+    expect(playRegion.getAttribute('tabindex')).toBe('-1');
+    const { mines } = boardFacts(PRESETS.beginner, 100);
+    act(() => factory.live()[0]?.dispatch({ type: 'reveal', index: mines[0] as number }));
+    const resultRegion = screen.getByRole('region', { name: 'Game' });
+    expect(resultRegion.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('hears R and Shift+R with the focus on the region itself, as after a click on text inside it', () => {
+    const { store, factory } = setup();
+    start();
+    const region = screen.getByRole('region', { name: 'Game' });
+    region.focus();
+    expect(document.activeElement).toBe(region);
+    key(R, region);
+    expect(store.getState().gameId).toBe(2);
+    const { mines } = boardFacts(PRESETS.beginner, 101);
+    act(() => factory.live()[0]?.dispatch({ type: 'reveal', index: mines[0] as number }));
+    screen.getByRole('region', { name: 'Game' }).focus();
+    key(SHIFT_R, screen.getByRole('region', { name: 'Game' }));
+    expect(store.getState().gameId).toBe(3);
+    expect(store.getState().seed).toBe(101);
+  });
+
+  it('takes the outline off the region only: it is not a control, and it is not in the tab order', () => {
+    setup();
+    start();
+    const region = screen.getByRole('region', { name: 'Game' });
+    expect(region.classList.contains('outline-none')).toBe(true);
+    // Every control inside keeps the global focus style, so nothing else was touched.
+    for (const control of within(region).getAllByRole('button')) {
+      expect(control.classList.contains('outline-none')).toBe(false);
+    }
+  });
+
+  it('still keeps the focus out of the way of a click on the page outside the region', () => {
+    const { store } = setup();
+    start();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.closest('[role="region"], section')).toBeNull();
+    key(R, heading);
+    expect(store.getState().gameId).toBe(1);
+  });
+
   it('does nothing on the menu', () => {
     const { factory, store } = setup();
     key(R);
