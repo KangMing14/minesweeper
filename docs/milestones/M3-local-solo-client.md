@@ -206,6 +206,7 @@ Added after `docs/reviews/M3-review.md` (2026-11-28). Finding IDs (I1 to I5, M1 
 - **Acceptance criteria:** CI green with the new specs.
 - **Relevant skills:** baseline.
 - **Documentation updates:** `DEVELOPMENT_GUIDE.md` (what the e2e specs cover), `ARCHITECTURE.md`, `CHANGELOG.md`.
+- *(Done in M3-T14: `e2e/loss-retry-records.spec.ts` (eight specs) with the helpers `e2e/support/losingPlan.ts` (`planLoss`, `seedWithSafeCell`) and `losingPlan.spec.ts`. `planWin` has no mine facts, so the loss helper asks the generator; the first board has `SMOKE_SEED` and a later new board another seed, so a retry and a new board can be told apart. The product did not change. See `DECISIONS.md`, "End-to-end: a loss, a retry and the records (M3-T14)".)*
 - *(Needs Chromium, so it is done in its own conversation.)*
 
 ### M3-T15 Announce every message of one command, in order
