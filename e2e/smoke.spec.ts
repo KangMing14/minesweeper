@@ -70,8 +70,8 @@ async function expectWon(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-test('plays a seeded game to a win with the mouse', async ({ page }) => {
-  await openBeginner(page, 'mouse');
+/** Clicks the cells of the winning plan on the play board, with the mouse. The game is won when it returns. */
+async function winWithMouse(page: Page): Promise<void> {
   const canvas = board(page);
   const box = await canvas.boundingBox();
   if (box === null) throw new Error('the board has no box');
@@ -91,6 +91,11 @@ test('plays a seeded game to a win with the mouse', async ({ page }) => {
       box.y + row * (side + gap) + side / 2,
     );
   }
+}
+
+test('plays a seeded game to a win with the mouse', async ({ page }) => {
+  await openBeginner(page, 'mouse');
+  await winWithMouse(page);
   await expectWon(page);
 });
 
@@ -183,4 +188,86 @@ test('R and Shift+R restart only while the focus is in the game (WCAG 2.1.4)', a
   await nextFrame(page);
   await expect(page.getByRole('heading', { level: 2, name: 'Choose a difficulty' })).toBeVisible();
   await expect(board(page)).toHaveCount(0);
+});
+
+// M3-T12 (review I4). The restart keys are heard on the game region (WCAG 2.1.4). A click on something inside
+// the game that cannot take the focus (text, the HUD, the finished board, which is a non-focusable image)
+// used to move the focus to <body>, outside the region, so R stopped working while the hint beside it said to
+// press it. With tabindex="-1" the nearest focusable ancestor of such a click is the region itself. jsdom does
+// not move the focus on a click, so this needs a real browser.
+const region = (page: Page): Locator => page.getByRole('region', { name: 'Game' });
+const newGameMessage = 'New game: Beginner, 9 by 9, 10 mines.';
+
+test.describe('a click inside the game keeps R working (M3-T12)', () => {
+  test('after a click on the finished board, R starts a new board', async ({ page }) => {
+    await openBeginner(page, 'mouse');
+    await winWithMouse(page);
+    await expectWon(page);
+
+    await page.getByRole('img', { name: /^Finished board/ }).click();
+    await expect(region(page)).toBeFocused();
+
+    await page.keyboard.press('r');
+    await expect(status(page)).toHaveText(newGameMessage);
+    await expect(board(page)).toBeFocused();
+  });
+
+  test('after a click on the text of the result screen, Shift+R retries the board', async ({
+    page,
+  }) => {
+    await openBeginner(page, 'mouse');
+    await winWithMouse(page);
+    await expectWon(page);
+
+    await page.getByText(`${plan.safeCells} of ${plan.safeCells}`).click();
+    await expect(region(page)).toBeFocused();
+
+    await page.keyboard.press('Shift+R');
+    await expect(status(page)).toHaveText(newGameMessage);
+    await expect(board(page)).toBeFocused();
+  });
+
+  test('after a click on the HUD during a game, R starts a new board', async ({ page }) => {
+    await openBeginner(page, 'mouse');
+    await page.getByText('Mines left').click();
+    await expect(region(page)).toBeFocused();
+
+    await page.keyboard.press('r');
+    await expect(status(page)).toHaveText(newGameMessage);
+    await expect(board(page)).toBeFocused();
+  });
+
+  test('a click outside the region still leaves R doing nothing, so WCAG 2.1.4 holds', async ({
+    page,
+  }) => {
+    await openBeginner(page, 'mouse');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    const before = await status(page).textContent();
+
+    await page.getByRole('heading', { level: 1, name: 'Minesweeper' }).click();
+    await expect(region(page)).not.toBeFocused();
+    await expect(board(page)).not.toBeFocused();
+    await page.keyboard.press('r');
+    await page.keyboard.press('Shift+R');
+    await nextFrame(page);
+    await expect(status(page)).toHaveText(before ?? '');
+  });
+
+  test('the region is not in the tab order and shows no outline when it has the focus', async ({
+    page,
+  }) => {
+    await openBeginner(page, 'keyboard');
+    await page.keyboard.press('ArrowRight'); // the last input was the keyboard, so :focus-visible can match
+    await region(page).evaluate((element) => element.focus());
+    await expect(region(page)).toBeFocused();
+    await expect(region(page)).toHaveCSS('outline-style', 'none');
+
+    // Tab from the region goes on to the next control and Shift+Tab goes back; the region is never a stop.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: /^Theme: / })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /^Theme: / })).not.toBeFocused();
+    await expect(region(page)).not.toBeFocused();
+  });
 });

@@ -36,6 +36,12 @@ Clean install (`rm -rf node_modules`, `pnpm install --frozen-lockfile --ignore-s
 - The threshold numbers (95/90/95/95) are the engine's and not the review's proposal (90/85/95/90): the measured values (98.3/95.1/99.5/99.3) leave 3 to 5 points of room, and one set of numbers is easier to remember. Change them in the pull request if you prefer the lower ones.
 - The review's finding I4 (`R` after a click inside the region) and M3 (more e2e) are tasks M3-T12 and M3-T14, not done here.
 
+## Git
+
+- Branch: `m3/M3-T07-local-statistics`
+- PR: feat(web): local statistics in localStorage, retries not counted [M3-T07] (#39)
+- Merge commit: 185bb03
+
 ## Follow-ups
 
 - Run M3-T12 (optional before the tag), M3-T11 (blocks the tag) and M3-T14 in their own conversations, each on a Chromium machine; then the re-review (Prompt F2) and the tag `m3-complete`.

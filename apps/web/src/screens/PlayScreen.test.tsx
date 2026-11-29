@@ -266,7 +266,8 @@ describe('PlayScreen: restart hint and the replay log', () => {
       screen.getByText(
         (_content, node) =>
           node?.tagName === 'P' &&
-          node.textContent === 'Press R for a new board, or Shift+R to retry this one.',
+          node.textContent ===
+            'Press R for a new board, or Shift+R to retry this one, while the focus is in the game.',
       ),
     ).toBeTruthy();
   });

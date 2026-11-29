@@ -5,7 +5,8 @@ import { stubCanvasContext } from '../../test/sessionKit.js';
 import type { FinishedGame } from '../state/appStore.js';
 import { ResultScreen } from './ResultScreen.js';
 
-const HINT = 'Press R for a new board, or Shift+R to retry this one.';
+const HINT =
+  'Press R for a new board, or Shift+R to retry this one, while the focus is in the game.';
 
 const VIEW: GameView = {
   width: 3,

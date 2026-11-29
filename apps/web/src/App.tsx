@@ -33,6 +33,16 @@ export interface AppProps {
  * when a game starts and the result heading takes it on the result screen, so in normal play the keys work as
  * before. The store still refuses a restart that the screen table does not allow (developer decision of
  * 2026-11-27, M3-T08; it replaces the window listener approved in M3-T06).
+ *
+ * @remarks
+ * The region has `tabIndex={-1}` (M3-T12, review I4). A click on something inside the game that cannot take the
+ * focus (text, the HUD, the finished board, which is a non-focusable image) moves the focus to the nearest
+ * ancestor that can, and without this that was `<body>`, outside the region, so R stopped working while the
+ * hint beside it said to press it. With it the region takes the focus, the listener stays on the region, and
+ * there is still no window listener, so WCAG 2.1.4 holds. `-1` keeps the region out of the tab order: it is
+ * not a control, and a keyboard user has the board and the buttons. For the same reason its outline is off
+ * (`outline-none`, this element only): a click that lands on text must not draw a frame around the whole
+ * game, and every control inside keeps the global focus style.
  */
 function GameRegion({
   onNewBoard,
@@ -50,7 +60,7 @@ function GameRegion({
     return attachRestartKeys(region, { onNewBoard, onRetry });
   }, [region, onNewBoard, onRetry]);
   return (
-    <section ref={setRegion} aria-label="Game">
+    <section ref={setRegion} aria-label="Game" tabIndex={-1} className="outline-none">
       {children}
     </section>
   );
