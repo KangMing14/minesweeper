@@ -94,7 +94,7 @@ File: `docs/milestones/M3-local-solo-client.md`. Tag when finished: `m3-complete
 | M3-T09 | M3 close-out: tracker cells, session log, README status, CHANGELOG, review on record (review I1, M6) | Done |#39|185bb03|2026-11-29|
 | M3-T10 | Fix documentation drift after M3-T08 (review I2, M1, M7) | Done |#39|185bb03|2026-11-29|
 | M3-T11 | Manual check before the tag: expert board, three presets, both themes, a screen reader (review I3) | Not started |  |  |  |
-| M3-T12 | The game region takes the focus on a click inside it, so R keeps working (review I4) | Done |  |  |  |
+| M3-T12 | The game region takes the focus on a click inside it, so R keeps working (review I4) | Done |#40|5d26a70|2026-11-29|
 | M3-T13 | Coverage threshold for `apps/web` (review I5) | Done |#39|185bb03|2026-11-29|
 | M3-T14 | End-to-end: a loss, a retry and the records after a reload (review M3) | Not started |  |  |  |
 | M3-T15 | Announce every message of one command, in order (review M2) | Done |#39|185bb03|2026-11-29|
