@@ -32,7 +32,7 @@ On Windows, if pnpm fails to start after `npm i -g pnpm`, see the Windows note i
 | `pnpm test:lint-fixtures` | Proves each lint, TODO, branch-name and commit-message rule fires for the intended reason |
 | `pnpm test` | Vitest, once |
 | `pnpm test:browser` | The determinism suite in Chromium (Vitest browser mode); run `pnpm exec playwright install chromium` once first |
-| `pnpm test:e2e` | The Playwright smoke tests (M3-T08): builds the client, serves it with `vite preview` and plays a seeded game in Chromium with the mouse and with the keyboard; same Chromium as `test:browser` |
+| `pnpm test:e2e` | The Playwright smoke tests (M3-T08): builds the client, serves it with `vite preview` and plays a seeded game in Chromium with the mouse and with the keyboard, and checks a loss, a retry and the records after a reload; same Chromium as `test:browser` |
 | `pnpm test:scripts`, `pnpm compare:fuzz-digests` | The tests of, and the run of, the Node-versus-Chromium comparison of the fuzz digests (after `pnpm test` and `pnpm test:browser`) |
 | `pnpm test:affected` | Vitest on tests affected since `origin/main` (the pre-push hook) |
 | `pnpm audit:prod` / `pnpm audit:all` | Dependency advisories: moderate or higher in production dependencies (CI) / high or higher anywhere (weekly workflow) |
