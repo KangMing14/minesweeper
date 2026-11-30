@@ -167,7 +167,7 @@ Added after `docs/reviews/M3-review.md` (2026-11-28). Finding IDs (I1 to I5, M1 
 - **Acceptance criteria:** the "manual check on an expert board is smooth" (M3-T03) and "a manual play-through works for all three presets" (M3-T05) criteria are recorded as done, with the date; R1 is either confirmed, changed or kept open with a reason.
 - **Relevant skills:** baseline; `/accessibility-review`.
 - **Documentation updates:** `docs/a11y-findings.md`, `ROADMAP.md`, `CHANGELOG.md`.
-- *(Blocks the tag `m3-complete`. Needs a person with a browser and a screen reader.)*
+- *(Done in M3-T11 by the developer, 2026-11-29 and 2026-11-30: play-through of the three presets with mouse and keyboard, both themes, the restart keys, the records table, one NVDA pass. Findings in `docs/a11y-findings.md` (new: O6, O7, U3, U4; R1 partly tried, R2 and U2 heard, R3 and P2 confirmed) and proposed tasks in `docs/workflow/sessions/2026-11-29-M3-T11.md`. M3 waits for its re-review, then the tag `m3-complete`.)*
 
 ### M3-T12 The game region takes the focus on a click inside it
 
