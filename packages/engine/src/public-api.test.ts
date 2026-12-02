@@ -4,12 +4,14 @@ import {
   Game,
   InvalidBoardConfigError,
   InvalidReplayError,
+  ModeRegistry,
   PRESETS,
   SafeOpeningPolicy,
   SeededBoardGenerator,
   cellCount,
   createGame,
   createPrng,
+  defaultModes,
   replay,
   safeCellCount,
   validateBoardConfig,
@@ -20,9 +22,13 @@ import type {
   Clock,
   Command,
   GameEvent,
+  GameMode,
   GameResult,
   GameView,
   GeneratedBoard,
+  MatchOutcome,
+  ModeId,
+  PlayerResult,
   Prng,
   ReplayLog,
 } from './index.js';
@@ -37,6 +43,7 @@ import type {
 //     1 2 1              3 4 5        1 -> 1, 2 -> 0, 3 -> 1, 4 -> 2, 5 -> 1, 6 -> 0, 7 -> 1
 //     0 1 M              6 7 8
 const THREE_BY_THREE = { width: 3, height: 3, mineCount: 2 } as const;
+const THREE_BY_THREE_CONFIG = THREE_BY_THREE;
 
 /** Applies a command and checks that subscribers heard exactly the events that `apply` returned. */
 function play(game: Game, heard: GameEvent[], command: Command): readonly GameEvent[] {
@@ -308,5 +315,44 @@ describe('public API: Clock', () => {
     game.apply({ type: 'flag', index: 0, t: clock.nowMs() - start });
 
     expect(game.log()).toEqual([{ type: 'flag', index: 0, t: 250 }]);
+  });
+});
+
+// M4-T01: a consumer registers its own mode and finds it again, using the names the entry point exports.
+describe('game modes through the public entry point only', () => {
+  it('registers a mode, finds it by id and plays a game with it', () => {
+    const id: ModeId = 'time-attack';
+    const mode: GameMode = {
+      id,
+      displayName: 'Consumer mode',
+      boardConfig: () => THREE_BY_THREE_CONFIG,
+      createGame: (seed: number) => createGame(THREE_BY_THREE_CONFIG, seed),
+      playerResult: (game: Game, forfeited = false): PlayerResult => ({
+        outcome: forfeited ? 'forfeit' : (game.result()?.outcome ?? 'lost'),
+        timeMs: forfeited ? null : (game.result()?.timeMs ?? null),
+        safeCellsRevealed: game.view().revealedCount,
+        threeBV: game.result()?.threeBV ?? 0,
+      }),
+      decide: (results): MatchOutcome => ({
+        winnerIndex: results[0]?.outcome === 'won' ? 0 : null,
+        reason: results[0]?.outcome === 'won' ? 'faster' : 'opponent-dnf',
+      }),
+    };
+
+    const registry = new ModeRegistry();
+    registry.register(mode);
+    expect(registry.get(id)).toBe(mode);
+    expect(registry.list()).toEqual([mode]);
+
+    const game = registry.get(id).createGame(1);
+    expect(game.view().width).toBe(3);
+    const unfinished = mode.playerResult(game);
+    expect(unfinished.outcome).toBe('lost');
+    expect(unfinished.timeMs).toBeNull();
+    expect(mode.decide([unfinished])).toEqual({ winnerIndex: null, reason: 'opponent-dnf' });
+  });
+
+  it('gives a registry from defaultModes that is new each time', () => {
+    expect(defaultModes()).not.toBe(defaultModes());
   });
 });

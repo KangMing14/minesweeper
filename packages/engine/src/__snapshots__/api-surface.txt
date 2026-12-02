@@ -54,6 +54,14 @@ interface GameLost
   readonly t: number
   readonly type: "gameLost"
 
+interface GameMode
+  boardConfig(): BoardConfig
+  createGame(seed: number): Game
+  decide(results: readonly PlayerResult[]): MatchOutcome
+  playerResult(game: Game, forfeited?: boolean): PlayerResult
+  readonly displayName: string
+  readonly id: ModeId
+
 interface GameResult
   readonly effectiveCommands: number
   readonly outcome: "won" | "lost"
@@ -93,7 +101,19 @@ class InvalidReplayError extends Error
 
 const MAX_REPLAY_COMMANDS: 100000
 
+type MatchOutcome = { readonly winnerIndex: 0 | 1 | null; readonly reason: "faster" | "opponent-dnf" | "progress" | "tie" | "forfeit"; }
+
+type ModeId = "race" | "time-attack"
+
+class ModeRegistry
+  new (): ModeRegistry
+  get(id: ModeId): GameMode
+  list(): readonly GameMode[]
+  register(mode: GameMode): void
+
 const PRESETS: Readonly<{ beginner: Readonly<{ width: 9; height: 9; mineCount: 10; }>; intermediate: Readonly<{ width: 16; height: 16; mineCount: 40; }>; expert: Readonly<{ width: 30; height: 16; mineCount: 99; }>; }>
+
+type PlayerResult = { readonly outcome: "won" | "lost" | "forfeit"; readonly timeMs: number | null; readonly safeCellsRevealed: number; readonly threeBV: number; }
 
 interface Prng
   nextInt(maxExclusive: number): number
@@ -118,6 +138,8 @@ function cellCount(config: BoardConfig): number
 function createGame(config: BoardConfig, seed: number, generator?: BoardGenerator): Game
 
 function createPrng(seed: number): Prng
+
+function defaultModes(): ModeRegistry
 
 function replay(log: ReplayLog, generator?: BoardGenerator): Game
 

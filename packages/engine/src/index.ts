@@ -18,6 +18,8 @@ export { Game } from './game.js';
 export type { BoardGenerator, GeneratedBoard } from './generator.js';
 export { SeededBoardGenerator } from './generator.js';
 export { MAX_REPLAY_COMMANDS } from './limits.js';
+export type { GameMode, MatchOutcome, ModeId, PlayerResult } from './modes/mode.js';
+export { ModeRegistry, defaultModes } from './modes/registry.js';
 export { SafeOpeningPolicy } from './opening.js';
 export type { Prng } from './prng.js';
 export { createPrng } from './prng.js';

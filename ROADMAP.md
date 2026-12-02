@@ -107,7 +107,7 @@ File: `docs/milestones/M4-mode-framework-ghost-race.md`. Tag when finished: `m4-
 
 | Task   | Title                                    | Status      | PR  | Commit | Done on |
 | ------ | ---------------------------------------- | ----------- | --- | ------ | ------- |
-| M4-T01 | `GameMode` interface and registry        | Not started |     |        |         |
+| M4-T01 | `GameMode` interface and registry        | Done        |     |        |         |
 | M4-T02 | `TimeAttackMode`                         | Not started |     |        |         |
 | M4-T03 | `RaceMode` and tie-break rules (ADR-010) | Not started |     |        |         |
 | M4-T04 | Ghost recorder and player                | Not started |     |        |         |
