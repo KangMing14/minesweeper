@@ -8,6 +8,7 @@ import {
   PRESETS,
   SafeOpeningPolicy,
   SeededBoardGenerator,
+  TimeAttackMode,
   cellCount,
   createGame,
   createPrng,
@@ -354,5 +355,22 @@ describe('game modes through the public entry point only', () => {
 
   it('gives a registry from defaultModes that is new each time', () => {
     expect(defaultModes()).not.toBe(defaultModes());
+  });
+
+  it('plays a solo run through the registered time-attack mode and a mode of another difficulty', () => {
+    const registered = defaultModes().get('time-attack');
+    expect(registered.id).toBe('time-attack');
+    expect(registered.boardConfig()).toEqual(PRESETS.beginner);
+
+    const mode = new TimeAttackMode('intermediate');
+    expect(mode.boardConfig()).toEqual(PRESETS.intermediate);
+    const game = mode.createGame(7);
+    const running = mode.playerResult(game);
+    expect(running).toMatchObject({ outcome: 'lost', timeMs: null });
+    expect(mode.decide([running])).toEqual({ winnerIndex: null, reason: 'opponent-dnf' });
+    expect(mode.decide([mode.playerResult(game, true)])).toEqual({
+      winnerIndex: null,
+      reason: 'forfeit',
+    });
   });
 });

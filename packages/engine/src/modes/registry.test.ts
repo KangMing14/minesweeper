@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Game, PRESETS, createGame } from '../index.js';
+import { Game, PRESETS, TimeAttackMode, createGame } from '../index.js';
 import type { BoardConfig, GameMode, MatchOutcome, ModeId, PlayerResult } from '../index.js';
 import { ModeRegistry, defaultModes } from './registry.js';
 
-// M4-T01: the registry is a plain lookup of rules by id. The modes here are hand-made stubs, because the
-// real ones arrive in M4-T02 (TimeAttackMode) and M4-T03 (RaceMode); the registry must not care which mode it holds.
+// M4-T01: the registry is a plain lookup of rules by id. The modes here are hand-made stubs, so the registry
+// must not care which mode it holds; `defaultModes` (M4-T02) is the one place that holds a real mode.
 
 /** A stub mode: the beginner board, and a `decide` that always names player 0 so a test can tell it ran. */
 function stubMode(id: ModeId, displayName = `stub ${id}`): GameMode {
@@ -154,6 +154,21 @@ describe('ModeRegistry', () => {
 });
 
 describe('defaultModes', () => {
+  it('registers the solo mode, on the beginner board', () => {
+    const registry = defaultModes();
+    const mode = registry.get('time-attack');
+    expect(mode).toBeInstanceOf(TimeAttackMode);
+    expect((mode as TimeAttackMode).preset).toBe('beginner');
+    expect(mode.boardConfig()).toEqual(PRESETS.beginner);
+    expect(registry.list()).toEqual([mode]);
+  });
+
+  it('builds new mode objects on every call, so no 3BV record is shared between registries', () => {
+    expect(defaultModes().get('time-attack')).not.toBe(defaultModes().get('time-attack'));
+    const game = defaultModes().get('time-attack').createGame(1);
+    expect(() => defaultModes().get('time-attack').playerResult(game)).toThrow(/^game/);
+  });
+
   it('returns a registry, and a new one on every call', () => {
     const first = defaultModes();
     const second = defaultModes();
