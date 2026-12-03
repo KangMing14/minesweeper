@@ -133,6 +133,16 @@ class SeededBoardGenerator
   new (policy?: SafeOpeningPolicy): SeededBoardGenerator
   generate(config: BoardConfig, seed: number): GeneratedBoard
 
+class TimeAttackMode
+  new (preset?: keyof typeof PRESETS): TimeAttackMode
+  boardConfig(): BoardConfig
+  createGame(seed: number): Game
+  decide(results: readonly PlayerResult[]): MatchOutcome
+  playerResult(game: Game, forfeited?: boolean): PlayerResult
+  readonly displayName: "Time attack"
+  readonly id: "time-attack"
+  readonly preset: "beginner" | "intermediate" | "expert"
+
 function cellCount(config: BoardConfig): number
 
 function createGame(config: BoardConfig, seed: number, generator?: BoardGenerator): Game

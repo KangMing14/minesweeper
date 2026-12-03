@@ -1,8 +1,9 @@
-import { PRESETS } from '@minesweeper/engine';
+import { PRESETS, TimeAttackMode } from '@minesweeper/engine';
 import type { BoardConfig } from '@minesweeper/engine';
 import type { PresetId } from '../state/appStore.js';
 
-// M3-T05. How the engine's presets (D-01 working values) appear to the player.
+// M3-T05. How the engine's presets (D-01 working values) appear to the player. M4-T02: each difficulty is
+// one `TimeAttackMode`, and its board is read from the mode.
 
 /** One difficulty on the menu. */
 export interface PresetInfo {
@@ -10,20 +11,22 @@ export interface PresetInfo {
   readonly id: PresetId;
   /** The name the player sees. */
   readonly name: string;
-  /** The board. */
+  /** The board, as this difficulty's mode gives it. */
   readonly config: BoardConfig;
+  /**
+   * The solo mode of this difficulty. `defaultModes()` registers only the beginner one (the registry has one
+   * `'time-attack'` slot), so the menu builds the three itself (developer decision of 2026-12-03).
+   */
+  readonly mode: TimeAttackMode;
 }
 
 const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** The presets in the engine's order: easiest first. */
-export const PRESET_LIST: readonly PresetInfo[] = (Object.keys(PRESETS) as PresetId[]).map(
-  (id) => ({
-    id,
-    name: capitalize(id),
-    config: PRESETS[id],
-  }),
-);
+export const PRESET_LIST: readonly PresetInfo[] = (Object.keys(PRESETS) as PresetId[]).map((id) => {
+  const mode = new TimeAttackMode(id);
+  return { id, name: capitalize(id), config: mode.boardConfig(), mode };
+});
 
 /**
  * Finds a preset by id.

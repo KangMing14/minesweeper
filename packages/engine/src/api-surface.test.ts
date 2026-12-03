@@ -35,6 +35,7 @@ const NOT_PUBLIC = [
   'openingZone',
   'computeThreeBV',
   'buildGameResult',
+  'ModeGames',
 ] as const;
 
 const FORMAT =
