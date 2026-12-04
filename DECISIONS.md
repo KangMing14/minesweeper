@@ -34,7 +34,7 @@ Where decisions live: **architecture decision records (ADRs)** in `docs/adr/`, o
 
 ## ADR index
 
-Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06 and ADR-009 in M1-T05; all are `Accepted`. Every other row stays `Planned` until its task commits the file.
+Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-009 in M1-T05 and ADR-010 in M4-T03; all are `Accepted`. Every other row stays `Planned` until its task commits the file.
 
 | ADR | Decision | Task | Status |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06 and A
 | [ADR-007](docs/adr/ADR-007-code-documentation.md) | Code documentation | M0-T06 | Accepted |
 | [ADR-008](docs/adr/ADR-008-license.md) | License | M0-T06 | Accepted |
 | [ADR-009](docs/adr/ADR-009-cell-rules.md) | Cell rules: chording and flags (D-04) | M1-T05 | Accepted |
-| ADR-010 | Race rules, presets and mine release (D-01, D-02, D-14) | M4-T03 | Planned |
+| [ADR-010](docs/adr/ADR-010-race-rules.md) | Race rules, presets and mine release (D-01, D-02, D-03, D-14) | M4-T03 | Accepted |
 | ADR-011 | Disconnect grace period (D-05) | M6-T03 | Planned |
 | ADR-012 | Auth methods (D-07) | M7-T02 | Planned |
 | ADR-013 | Rating system (D-06) | M8-T04 | Planned |
@@ -79,9 +79,9 @@ D-01 to D-11 come from spec section 3, D-12 and D-13 from the master plan, D-14 
 
 | ID | Item | Working assumption | Owner | Status |
 |---|---|---|---|---|
-| D-01 | Board presets | Classic three: beginner 9x9/10, intermediate 16x16/40, expert 30x16/99. Ranked race preset undecided. | M4-T03 (ADR-010); working values in M1-T01 | Open |
-| D-02 | Mine hit in a race | Hitting a mine ends your run (DNF). If both DNF, more safe cells revealed wins. Alternative: time penalty and continue. | M4-T03 (ADR-010) | Open |
-| D-03 | Match format | Single round for the first networked race; best-of-N as a configurable `MatchRules` value later. | M5-T04 (single round); revisited in M8-T06 | Open |
+| D-01 | Board presets | Classic three: beginner 9x9/10, intermediate 16x16/40, expert 30x16/99. Ranked race preset undecided. | M4-T03 (ADR-010); working values in M1-T01 | Settled by [ADR-010](docs/adr/ADR-010-race-rules.md) (ranked race board: intermediate) |
+| D-02 | Mine hit in a race | Hitting a mine ends your run (DNF). If both DNF, more safe cells revealed wins. Alternative: time penalty and continue. | M4-T03 (ADR-010) | Settled by [ADR-010](docs/adr/ADR-010-race-rules.md) (DNF on a mine hit) |
+| D-03 | Match format | Single round for the first networked race; best-of-N as a configurable `MatchRules` value later. | M5-T04 (single round); revisited in M8-T06 | Settled by [ADR-010](docs/adr/ADR-010-race-rules.md) (single round; M5-T04 implements it) |
 | D-04 | Chording and flags | Chording allowed; flags allowed but never required to win; no question marks. Decided 2026-11-15. | M1-T05 (ADR-009) | Settled by [ADR-009](docs/adr/ADR-009-cell-rules.md) |
 | D-05 | Disconnect grace period | 30 seconds to resume before forfeit. | M6-T03 (ADR-011) | Open |
 | D-06 | Rating system | Glicko-2 behind a `RatingSystem` strategy; final choice at M8. | M8-T04 (ADR-013) | Open |
@@ -92,7 +92,7 @@ D-01 to D-11 come from spec section 3, D-12 and D-13 from the master plan, D-14 
 | D-11 | Capacity target | About 200 concurrent matches on one small instance. | Measured in M11-T02 | Open |
 | D-12 | License | All rights reserved until launch; revisit at `v1.0.0`. Decided 2026-11-09. | M0-T06 (ADR-008) | Settled by [ADR-008](docs/adr/ADR-008-license.md) |
 | D-13 | Telemetry and privacy | Working idea: the minimum useful set (errors, basic aggregate counts of matches and queue times). What, if anything, is measured is decided in M10-T07. | M10-T07 (ADR-016) | Open |
-| D-14 | Mine release in a race | Both players race the same seeded board, so the mine layout is released to a player only when the match result is final for both players; no mine data in any earlier frame, including a `delta` after a DNF. That covers `exposedMines` and the `mineIndex` of the engine's `gameLost` event (a losing chord names a mine the player did not click). A player's own finished game exposes its mines only then. | M4-T03 (ADR-010); leak test in M5-T05 | Open |
+| D-14 | Mine release in a race | Both players race the same seeded board, so the mine layout is released to a player only when the match result is final for both players; no mine data in any earlier frame, including a `delta` after a DNF. That covers `exposedMines` and the `mineIndex` of the engine's `gameLost` event (a losing chord names a mine the player did not click). A player's own finished game exposes its mines only then. | M4-T03 (ADR-010); leak test in M5-T05 | Settled by [ADR-010](docs/adr/ADR-010-race-rules.md) (the leak test of M5-T05 is still to do) |
 
 
 ## Generator stability (M2-T02)
@@ -302,6 +302,23 @@ No ADR, no open decision settled and no new dependency. ADR-002 holds (a mode is
 - **For M4-T04.** Unchanged: a ghost's game comes from `replay`, not from a mode, so `ModeGames` has no record for it; the limit of "Game modes (M4-T01)" applies.
 - **Verification.** Node 24.15.0 (the sandbox has 22; the 24 binary came from the npm registry), pnpm 12.15.0. On the untouched snapshot: install, `pnpm typecheck`, `lint`, `format:check`, `check:todos`, `check:links` and `pnpm test` (57 files, 1,296 tests) were green. Red first: `mode-games.test.ts` failed with a missing module, `time-attack.test.ts` with 24 failures ("`TimeAttackMode` is not a constructor") and `presets.test.ts` with 2 failures. After the change: typecheck, lint, `format:check`, `check:todos`, `check:links`, `test:lint-fixtures`, `test:scripts`, `docs:api`, the web build and `pnpm test:coverage` exit 0, and `pnpm test` is 60 files and 1,340 tests. Typecheck first failed on `structuredClone` in a test (the engine's tests see the ES2023 lib only, no DOM and no Node types; see `DEVELOPMENT_GUIDE.md`), and Prettier on two files; both were fixed. The developer reported the checks green on their machine (reported, not seen by the author).
 - **Not checked.** `pnpm test:browser`, `pnpm compare:fuzz-digests`, `pnpm test:e2e` and CI were not run by the author of the task (no Chromium in the sandbox). The web change only reshapes `PRESET_LIST`; the menu and app component tests pass, but the Playwright specs that click the menu were not run by the author. The comment dates "2026-12-02" for option A in the first delivery were wrong (the decision is of 2026-12-03) and are corrected in the close-out.
+
+## Race rules and ADR-010 (M4-T03)
+
+[ADR-010](docs/adr/ADR-010-race-rules.md) is written and `Accepted`; it settles D-01, D-02, D-03 and D-14. The rules are in the ADR and in `ARCHITECTURE.md`, "Game modes". No new dependency. ADR-002 and ADR-009 hold. This note lists what was decided in the conversation and what later tasks must take from it.
+
+- **What the developer decided (2026-12-04).** Two points came up before any code, and the developer accepted the author's proposal for both. (1) **D-03 is settled in ADR-010.** The task text and the milestone handoff say ADR-010 settles D-03 (match format), but the owner column of this file named M5-T04 and the ADR-010 index row listed D-01, D-02 and D-14. D-03 is now recorded in ADR-010 as "a match is one round" (the working assumption, restated). M5-T04 implements it, and best-of-N, if it comes, is a `MatchRules` value revisited in M8-T06; it does not change `decide`, which decides one round. (2) **`RaceMode` takes a preset.** The task says the `'race'` slot has no per-difficulty instance, but M4-T05 builds "Race your ghost" on the three difficulties with `RaceMode`. Chosen: `new RaceMode(preset = 'intermediate')`, the shape of `TimeAttackMode`; `defaultModes()` registers the intermediate (ranked) instance and the ghost screen builds the others. Not chosen: a single fixed preset, which M4-T05 could not use. The canonical-names table is unchanged (`preset` is a member, as for `TimeAttackMode`).
+- **Defaults proposed by the author and not changed by the developer.** The ranked race board is `intermediate` (the working assumption). A mine hit stays a DNF and there is no time penalty, so `/brainstorming` was not needed. Every draw has the reason `'tie'` (a double DNF with equal progress, a double forfeit, equal times), because `MatchOutcome.reason` is a closed set. A forfeit against a clear has the reason `'forfeit'`, not `'opponent-dnf'`. Results that cannot be ordered throw `RangeError` instead of being guessed.
+- **For M4-T04 and M4-T05 (ghost).** `decide` needs two `PlayerResult`s. A ghost's game comes from `replay`, so `RaceMode.playerResult` can score a finished ghost but throws for an unfinished one (its 3BV is unknown); the ghost screen builds the ghost's `PlayerResult` itself from `GhostPlayer.result()` and `progress()`, and `decide` never reads `threeBV`. Advance the ghost to the end of its log before calling `decide`: a ghost still running when the player finishes would count as a DNF and the reason would be `'opponent-dnf'` instead of `'faster'`, although the outcome is the same. The ghost race is local and has no opponent who could use the layout, so the D-14 release rule does not bind it. Use `new RaceMode(preset)` for the chosen difficulty; `registry.get('race')` is the intermediate instance.
+- **For M5-T01 and M5-T05 (protocol and server).** ADR-010 fixes what a race DNF frame carries: a DNF notice with no mine index and no layout-derived number, also in a `delta`. The leak test covers `exposedMines`, `GameLost.mineIndex`, `GameResult.threeBV` and `threeBVPerSecond`, the `delta`, the result record and the live-region text. Both players get the layout, the mine indices and the result records only when the match result is final for both players.
+- **For M5-T04 (match).** Use the registered instance, `defaultModes().get('race')`, for a ranked match. A game that is stuck (the command limit, M2-T07) is unfinished and scores as a DNF by its progress. A draw is a normal outcome (`winnerIndex: null`).
+- **For M6-T03 (ADR-011).** A forfeit is scored with `playerResult(game, true)` and loses to any non-forfeit, whatever the progress, so leaving a race is never better than losing it. Two forfeits are a draw.
+- **For M8-T04 (rating).** `decide` can return a draw, including two wins at the same millisecond and two wins at `t = 0` on a board that the opening clears; the rating system must treat a draw as a draw.
+- **For the task that marks the exploded mine.** It must obey ADR-010: a race player sees it with the other mine positions, when the match result is final for both players; in solo play and in a local ghost race it may be shown at once. `GameView` and the renderer interface need a decision first (M3 review, M4; `docs/a11y-findings.md`).
+- **Clock.** Recorded in ADR-010: solo and race clocks start at the start signal, so `timeMs` includes the time before the first click. Nothing changed in code.
+- **Verification.** Node 24.15.0 (the sandbox has 22; the Node 24 binary came from the npm registry package `node`), pnpm 12.15.0. On the untouched snapshot: `pnpm test` 60 files, 1,340 tests. Red first: `race.test.ts` failed with `RaceMode` missing, and two other tests failed because `'race'` was not registered. After the change: typecheck, lint, `format:check`, `check:todos`, `check:links`, `test:lint-fixtures`, `test:scripts`, `docs:api` and the web build exit 0; `pnpm test` is 61 files and 1,393 tests; `race.ts` and `registry.ts` are at 100% coverage. The API-surface snapshot diff after `-u` was exactly the new class. A hand mutation check of six behaviors failed a test each time. The developer reports the task green on their machine (reported, not seen by the author).
+- **Not checked.** `pnpm test:browser`, `pnpm compare:fuzz-digests`, `pnpm test:e2e` and CI (no Chromium in the sandbox; no web code changed), the `pre-push` hook and commitlint. The sandbox snapshot had no `.git`.
+- **Text that now reads as history.** The older notes above that say "ADR-010 must say ..." (the M2-T03, M2-T05, M4-T01 and M4-T02 sections) were written before the ADR; ADR-010 answers each of them and the notes are left as they were. `CLAUDE.md`, rule 8, and `ARCHITECTURE.md`, principle 2, no longer say "until D-14 is settled".
 
 ## ADR-005 input: dependency pins
 

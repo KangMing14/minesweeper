@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, PRESETS, TimeAttackMode, createGame } from '../index.js';
+import { Game, PRESETS, RaceMode, TimeAttackMode, createGame } from '../index.js';
 import type { BoardConfig, GameMode, MatchOutcome, ModeId, PlayerResult } from '../index.js';
 import { ModeRegistry, defaultModes } from './registry.js';
 
@@ -154,13 +154,17 @@ describe('ModeRegistry', () => {
 });
 
 describe('defaultModes', () => {
-  it('registers the solo mode, on the beginner board', () => {
+  it('registers the solo mode on the beginner board and the race on the ranked board, in that order', () => {
     const registry = defaultModes();
-    const mode = registry.get('time-attack');
-    expect(mode).toBeInstanceOf(TimeAttackMode);
-    expect((mode as TimeAttackMode).preset).toBe('beginner');
-    expect(mode.boardConfig()).toEqual(PRESETS.beginner);
-    expect(registry.list()).toEqual([mode]);
+    const solo = registry.get('time-attack');
+    expect(solo).toBeInstanceOf(TimeAttackMode);
+    expect((solo as TimeAttackMode).preset).toBe('beginner');
+    expect(solo.boardConfig()).toEqual(PRESETS.beginner);
+    const race = registry.get('race');
+    expect(race).toBeInstanceOf(RaceMode);
+    expect((race as RaceMode).preset).toBe('intermediate');
+    expect(race.boardConfig()).toEqual(PRESETS.intermediate);
+    expect(registry.list()).toEqual([solo, race]);
   });
 
   it('builds new mode objects on every call, so no 3BV record is shared between registries', () => {
@@ -176,11 +180,11 @@ describe('defaultModes', () => {
     expect(first).not.toBe(second);
   });
 
-  it('is not shared state: registering on one result does not show in the next', () => {
-    const before = defaultModes().list().length;
-    const first = defaultModes();
-    first.register(stubMode('race', 'only in first'));
-    expect(first.list()).toHaveLength(before + 1);
-    expect(defaultModes().list()).toHaveLength(before);
+  it('is not shared state: no mode object is handed out twice', () => {
+    const first = defaultModes().list();
+    const second = defaultModes().list();
+    expect(first).toHaveLength(second.length);
+    for (const mode of first) expect(second).not.toContain(mode);
+    expect(() => defaultModes().register(stubMode('race', 'again'))).toThrow(/^id/);
   });
 });

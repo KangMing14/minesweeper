@@ -119,6 +119,16 @@ interface Prng
   nextInt(maxExclusive: number): number
   nextUint32(): number
 
+class RaceMode
+  new (preset?: keyof typeof PRESETS): RaceMode
+  boardConfig(): BoardConfig
+  createGame(seed: number): Game
+  decide(results: readonly PlayerResult[]): MatchOutcome
+  playerResult(game: Game, forfeited?: boolean): PlayerResult
+  readonly displayName: "Race"
+  readonly id: "race"
+  readonly preset: "beginner" | "intermediate" | "expert"
+
 interface ReplayLog
   readonly commands: readonly Command[]
   readonly config: BoardConfig
