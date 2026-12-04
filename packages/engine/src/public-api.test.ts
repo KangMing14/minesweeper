@@ -8,6 +8,7 @@ import {
   PRESETS,
   SafeOpeningPolicy,
   SeededBoardGenerator,
+  RaceMode,
   TimeAttackMode,
   cellCount,
   createGame,
@@ -372,5 +373,20 @@ describe('game modes through the public entry point only', () => {
       winnerIndex: null,
       reason: 'forfeit',
     });
+  });
+
+  it('plays a race through the registered race mode and ends it by the mode rules', () => {
+    const registered = defaultModes().get('race');
+    expect(registered.id).toBe('race');
+    expect(registered.boardConfig()).toEqual(PRESETS.intermediate);
+
+    const mode = new RaceMode('beginner');
+    const a = mode.createGame(5);
+    const b = mode.createGame(5);
+    expect(a.view()).toEqual(b.view());
+    const ra = mode.playerResult(a);
+    const rb = mode.playerResult(b, true);
+    expect(mode.decide([ra, rb])).toEqual({ winnerIndex: 0, reason: 'forfeit' });
+    expect(mode.decide([rb, ra])).toEqual({ winnerIndex: 1, reason: 'forfeit' });
   });
 });

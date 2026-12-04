@@ -14,7 +14,7 @@ An independent, browser-based competitive Minesweeper, inspired by the competiti
 
 What the first public launch contains (spec sections 2.2 and 8):
 
-- **1v1 Race.** Both players get the same seeded board and the same guaranteed safe opening. The fastest clear wins.
+- **1v1 Race.** Both players get the same seeded board and the same guaranteed safe opening. The fastest clear wins. The rules, in plain language ([ADR-010](docs/adr/ADR-010-race-rules.md)): the clock starts at the start signal, not at your first click; hitting a mine ends your run (a DNF); a clear beats a DNF; if both clear, the lower time wins; if neither clears, the player who opened more safe cells wins; equal times or equal progress are a draw; leaving the match loses to anyone who did not leave, and two players who leave draw. The ranked board is intermediate, a match is one round, and nobody sees where the mines were until the match result is final for both players.
 - **Solo Time-Attack.** Timed single-player runs with leaderboards. Ranked runs are validated by replaying the submitted command log on the server.
 - **Fairness rule.** The seeded generator reveals a fixed safe opening to every player at the start. No luck at the start, and no per-player mine relocation.
 - **Play modes around the core:** the three classic presets, racing a recorded ghost, guest play and registered accounts, match history, rated 1v1 matchmaking.
@@ -47,11 +47,11 @@ Progress is tracked in one place: [ROADMAP.md](ROADMAP.md) (12 milestones, 97 ta
 - **Chord:** revealing all hidden neighbors of a revealed number at once, allowed only when the number of adjacent flags equals that number. A wrong flag count changes nothing. The final rules are recorded in ADR-009 (M1-T05).
 - **Command:** one player action on a game: `reveal`, `flag` or `chord`, at a cell index, with a time `t` in milliseconds since the game started.
 - **Command log:** the ordered list of commands of one game. With the seed and the board configuration it is the whole game.
-- **DNF** (did not finish): a run that ended without a clear. In a race, hitting a mine ends your run as a DNF (working rule D-02, settled in M4).
+- **DNF** (did not finish): a run that ended without a clear. In a race, hitting a mine ends your run as a DNF (rule D-02, [ADR-010](docs/adr/ADR-010-race-rules.md)).
 - **Ghost:** a recorded earlier run that plays back next to you, so you can race yourself before online play exists.
 - **GameSession:** the one interface the interface talks to. `LocalSession` runs the engine in the browser; `RemoteSession` speaks the network protocol.
 - **Handoff package:** the fixed-format summary at the top of each milestone file that lets a fresh conversation start a task without earlier chat history.
-- **Preset:** a named board size: beginner 9x9 with 10 mines, intermediate 16x16 with 40, expert 30x16 with 99 (working values, D-01).
+- **Preset:** a named board size: beginner 9x9 with 10 mines, intermediate 16x16 with 40, expert 30x16 with 99 (D-01; the ranked race board is intermediate).
 - **Race:** the 1v1 mode on an identical seeded board.
 - **Replay:** running a command log through the engine again to reproduce a game. The server uses it to validate ranked solo runs.
 - **Safe opening:** the region around the first reveal that is guaranteed free of mines, identical for both players of a race.

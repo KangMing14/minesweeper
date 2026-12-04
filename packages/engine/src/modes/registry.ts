@@ -1,4 +1,5 @@
 import type { GameMode, ModeId } from './mode.js';
+import { RaceMode } from './race.js';
 import { TimeAttackMode } from './time-attack.js';
 
 /**
@@ -86,9 +87,9 @@ export class ModeRegistry {
  * @remarks
  * The one place where built-in modes are registered: no mode registers itself by being imported, so loading
  * a file never changes anything. It builds a new registry on every call, with new mode objects. Today it
- * holds `TimeAttackMode` (M4-T02), the beginner board: the registry has one `'time-attack'` slot, so the
- * other difficulties are built by the caller with `new TimeAttackMode(preset)`. `RaceMode` (M4-T03) is added
- * here.
+ * holds `TimeAttackMode` (M4-T02), the beginner board, and `RaceMode` (M4-T03), the ranked intermediate
+ * board. Each id has one slot, so the other difficulties are built by the caller with
+ * `new TimeAttackMode(preset)` and `new RaceMode(preset)`.
  *
  * @returns A new `ModeRegistry`.
  *
@@ -96,6 +97,7 @@ export class ModeRegistry {
  * ```ts
  * const registry = defaultModes();
  * const solo = registry.get('time-attack'); // beginner
+ * const race = registry.get('race'); // intermediate, the ranked board
  * ```
  */
 export function defaultModes(): ModeRegistry {
@@ -103,6 +105,8 @@ export function defaultModes(): ModeRegistry {
   // One `'time-attack'` slot, so the beginner board is the registered default; a caller that wants another
   // difficulty builds its own `TimeAttackMode(preset)` (developer decision of 2026-12-03, option A).
   registry.register(new TimeAttackMode());
-  // TODO(M4-T03): register RaceMode here.
+  // One `'race'` slot: the ranked board (intermediate, D-01, ADR-010). The ghost race builds other boards with
+  // `new RaceMode(preset)`.
+  registry.register(new RaceMode());
   return registry;
 }

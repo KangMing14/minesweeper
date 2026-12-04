@@ -20,6 +20,7 @@ export { SeededBoardGenerator } from './generator.js';
 export { MAX_REPLAY_COMMANDS } from './limits.js';
 export type { GameMode, MatchOutcome, ModeId, PlayerResult } from './modes/mode.js';
 export { ModeRegistry, defaultModes } from './modes/registry.js';
+export { RaceMode } from './modes/race.js';
 export { TimeAttackMode } from './modes/time-attack.js';
 export { SafeOpeningPolicy } from './opening.js';
 export type { Prng } from './prng.js';
