@@ -91,6 +91,12 @@ interface GeneratedBoard
   readonly board: Board
   readonly opening: readonly number[]
 
+class GhostPlayer
+  new (log: ReplayLog): GhostPlayer
+  advanceTo(tMs: number): GameView
+  progress(): number
+  result(): GameResult | undefined
+
 class InvalidBoardConfigError extends Error
   new (reason: string): InvalidBoardConfigError
   readonly reason: string

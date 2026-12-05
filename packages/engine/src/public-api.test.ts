@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Board,
   Game,
+  GhostPlayer,
   InvalidBoardConfigError,
   InvalidReplayError,
   ModeRegistry,
@@ -388,5 +389,47 @@ describe('game modes through the public entry point only', () => {
     const rb = mode.playerResult(b, true);
     expect(mode.decide([ra, rb])).toEqual({ winnerIndex: 0, reason: 'forfeit' });
     expect(mode.decide([rb, ra])).toEqual({ winnerIndex: 1, reason: 'forfeit' });
+  });
+});
+
+describe('racing a recorded run with GhostPlayer, through the public entry point only (M4-T04)', () => {
+  it('plays a recorded game back next to a live one on the same board and decides the race', () => {
+    const mode = new RaceMode('beginner');
+    const { board } = new SeededBoardGenerator().generate(PRESETS.beginner, 42);
+
+    // The recorded run: a perfect player, one safe cell every 100 ms.
+    const recorded = mode.createGame(42);
+    let t = 0;
+    for (let index = 0; index < cellCount(PRESETS.beginner); index += 1) {
+      if (!board.isMine(index) && recorded.view().cells[index]?.state === 'hidden') {
+        t += 100;
+        recorded.apply({ type: 'reveal', index, t });
+      }
+    }
+    const log: ReplayLog = {
+      version: 1,
+      config: PRESETS.beginner,
+      seed: 42,
+      commands: recorded.log(),
+    };
+
+    const ghost = new GhostPlayer(log);
+    const live = mode.createGame(42);
+    expect(ghost.advanceTo(0)).toEqual(live.view()); // the same opening
+    ghost.advanceTo(Infinity);
+    expect(ghost.result()).toEqual(recorded.result());
+
+    // The player never finished: the ghost's finished result beats a DNF.
+    const outcome = mode.decide([
+      mode.playerResult(live),
+      mode.playerResult(recorded), // scores like the ghost's own result would
+    ]);
+    expect(outcome).toEqual({ winnerIndex: 1, reason: 'opponent-dnf' });
+  });
+
+  it('refuses a log that the engine would not replay', () => {
+    expect(() => new GhostPlayer({ version: 2 } as unknown as ReplayLog)).toThrow(
+      InvalidReplayError,
+    );
   });
 });
