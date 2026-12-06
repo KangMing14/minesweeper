@@ -93,6 +93,32 @@ describe('describeRace', () => {
     });
   });
 
+  it('counts the safe cells of the difficulty, not of what the final view happens to say', () => {
+    // M4-T09. A bare view: its mine and flag counters say nothing about the board, as the counters of a view
+    // from another source might not. The total comes from the preset (81 cells, 10 mines: 71 safe).
+    const bare = view({ minesRemaining: 0, flagCount: 0 });
+    expect(
+      describeRace(
+        race({
+          outcome: { winnerIndex: 1, reason: 'opponent-dnf' },
+          you: { outcome: 'lost', timeMs: null, safeCellsRevealed: 40, threeBV: 20 },
+          view: bare,
+        }),
+      ).detail,
+    ).toBe('It cleared the board in 12.345 s, when you had cleared 40 of 71 safe cells.');
+    // Another difficulty has another total: expert is 30 by 16 with 99 mines, so 381 safe cells.
+    expect(
+      describeRace(
+        race({
+          presetId: 'expert',
+          outcome: { winnerIndex: 1, reason: 'opponent-dnf' },
+          you: { outcome: 'lost', timeMs: null, safeCellsRevealed: 40, threeBV: 20 },
+          view: bare,
+        }),
+      ).detail,
+    ).toBe('It cleared the board in 12.345 s, when you had cleared 40 of 381 safe cells.');
+  });
+
   it('your game reached the move limit', () => {
     expect(
       describeRace(

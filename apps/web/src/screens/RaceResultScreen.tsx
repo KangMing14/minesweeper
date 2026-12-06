@@ -1,3 +1,4 @@
+import { safeCellCount } from '@minesweeper/engine';
 import type { JSX } from 'react';
 import { formatDuration } from '../format.js';
 import { BoardCanvas } from '../render/BoardCanvas.js';
@@ -43,8 +44,7 @@ export function RaceResultScreen({
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const preset = presetInfo(race.presetId);
   const { headline, detail } = describeRace(race);
-  const total =
-    race.view.width * race.view.height - (race.view.minesRemaining + race.view.flagCount);
+  const total = safeCellCount(preset.config);
   const time = (ms: number | null): string => (ms === null ? 'Did not finish' : formatDuration(ms));
   const cell = 'px-3 py-2 text-right tabular-nums';
   return (

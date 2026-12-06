@@ -8,7 +8,7 @@ Full task details live in `docs/milestones/`; the plan is `docs/superpowers/plan
 
 ## Milestone index
 
-Twelve milestones, 97 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
+Twelve milestones, 101 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
 
 | ID | Milestone | Tasks | Depends on | Exit criteria | File | Tag |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Twelve milestones, 97 tasks. Tasks inside a milestone run in numeric order unles
 | M1 | Engine core | 10 | M0 | Playable-in-tests engine; public API exported and documented | [`M1-engine-core.md`](docs/milestones/M1-engine-core.md) | `m1-complete` |
 | M2 | Deterministic engine | 10 | M1 | Seeded boards, command log, replay; golden-seed tests pass in Node and a browser | [`M2-deterministic-engine.md`](docs/milestones/M2-deterministic-engine.md) | `m2-complete` |
 | M3 | Local solo client | 15 | M2 | Playable solo game in the browser; Playwright smoke test green; review follow-ups done, including the manual check M3-T11 | [`M3-local-solo-client.md`](docs/milestones/M3-local-solo-client.md) | `m3-complete` |
-| M4 | Mode framework and ghost race | 5 | M2, M3 | `GameMode` registry; race against your ghost; ADR-010 | [`M4-mode-framework-ghost-race.md`](docs/milestones/M4-mode-framework-ghost-race.md) | `m4-complete` |
+| M4 | Mode framework and ghost race | 9 | M2, M3 | `GameMode` registry; race against your ghost; ADR-010 | [`M4-mode-framework-ghost-race.md`](docs/milestones/M4-mode-framework-ghost-race.md) | `m4-complete` |
 | M5 | First networked race | 8 | M4 | Two browsers race on localhost and a second LAN device | [`M5-first-networked-race.md`](docs/milestones/M5-first-networked-race.md) | `m5-complete` |
 | M6 | Match lifecycle and reconnection | 5 | M5 | Fault-injection suite green; ADR-011 | [`M6-lifecycle-reconnection.md`](docs/milestones/M6-lifecycle-reconnection.md) | `m6-complete` |
 | M7 | Accounts and persistence | 7 | M5 | Guests and registered users; matches and replays persisted; ADR-012 | [`M7-accounts-persistence.md`](docs/milestones/M7-accounts-persistence.md) | `m7-complete` |
@@ -111,7 +111,13 @@ File: `docs/milestones/M4-mode-framework-ghost-race.md`. Tag when finished: `m4-
 | M4-T02 | `TimeAttackMode`                         | Done        |#45|09f661f|2026-12-03|
 | M4-T03 | `RaceMode` and tie-break rules (ADR-010) | Done        |#46|f935e2a|2026-12-04|
 | M4-T04 | Ghost recorder and player                | Done        |#47|6024b86|2026-12-05|
-| M4-T05 | Ghost race UI                            | Done        |     |        |         |
+| M4-T05 | Ghost race UI                            | Done        |#48|7053873|2026-12-06|
+| M4-T06 | M4 close-out: tracker cells, session log, README status, CHANGELOG, review on record (review I1) | Done        |     |        |         |
+| M4-T07 | Fix milestone-file drift: M4-T02 and M4-T04 wording, M5 acceptance and `threeBV` note (review M1, M2) | Done        |     |        |         |
+| M4-T08 | Test the second-report guard in `App` (review M3) | Done        |     |        |         |
+| M4-T09 | Safe-cell count from the preset in the race result (review M4) | Done        |     |        |         |
+
+M4-T06 to M4-T09 were done in the review conversation and are `Done` in this table; fill their PR, commit and date cells after the merge. M4 is tagged `m4-complete` after M4-T06 is merged, on the squash commit of the close-out pull request `chore: apply M4 review follow-ups (M4-T06 to M4-T09) [chore]`. The M4 review (`docs/reviews/M4-review.md`) also proposed M4-T10 (when a race match ends) and M4-T11 (the exploded-mine marker); both are decisions, they are not rows yet and do not block the tag.
 
 ## M5 First Networked Race
 
@@ -208,4 +214,4 @@ File: `docs/milestones/M11-launch-readiness.md`. Tag when finished: `m11-complet
 | M11-T05 | Launch checklist and legal basics | Not started |     |        |         |
 | M11-T06 | Public launch and feedback loop   | Not started |     |        |         |
 
-_Total tasks: 97._
+_Total tasks: 101._

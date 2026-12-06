@@ -1,3 +1,4 @@
+import { PRESETS, safeCellCount } from '@minesweeper/engine';
 import { formatDuration } from '../format.js';
 import type { FinishedRace } from '../state/appStore.js';
 
@@ -64,7 +65,7 @@ export function describeRace(race: FinishedRace): RaceCopy {
           detail: `Your game reached its move limit and couldn’t go on. Your ghost cleared the board in ${ghostTime}.`,
         };
       }
-      const safeCells = view.width * view.height - (view.minesRemaining + view.flagCount);
+      const safeCells = safeCellCount(PRESETS[race.presetId]);
       return {
         headline: 'Your ghost finished first',
         detail: `It cleared the board in ${ghostTime}, when you had cleared ${you.safeCellsRevealed} of ${safeCells} safe cells.`,
