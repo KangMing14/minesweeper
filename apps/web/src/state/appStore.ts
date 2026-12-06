@@ -1,5 +1,12 @@
 import { PRESETS } from '@minesweeper/engine';
-import type { GameResult, GameView, ReplayLog } from '@minesweeper/engine';
+import type {
+  BoardConfig,
+  GameResult,
+  GameView,
+  MatchOutcome,
+  PlayerResult,
+  ReplayLog,
+} from '@minesweeper/engine';
 import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import { randomSeed } from './seed.js';
@@ -21,6 +28,32 @@ export interface FinishedGame {
   readonly view: GameView;
   /** The result record of the engine. */
   readonly result: GameResult;
+}
+
+/**
+ * A ghost race that has ended (M4-T05): who won and why, both sides' results and the player's final board.
+ * Copied out of the race screen, so it outlives it.
+ */
+export interface FinishedRace {
+  /** The preset that was raced. */
+  readonly presetId: PresetId;
+  /** The seed of the board: the ghost's own. */
+  readonly seed: number;
+  /** What `RaceMode.decide` said, with the player first (`winnerIndex` 0 is the player, 1 the ghost). */
+  readonly outcome: MatchOutcome;
+  /** The player's result. Unfinished (the ghost came first, or the game is stuck) is a did-not-finish. */
+  readonly you: PlayerResult;
+  /** The ghost's result. */
+  readonly ghost: PlayerResult;
+  /**
+   * The player's final view. It carries `exposedMines` only if the player's own game ended (a local ghost
+   * race has no opponent who could use the layout, ADR-010).
+   */
+  readonly view: GameView;
+  /** Whether the player's game could not go on because it reached the engine's command limit. */
+  readonly stuck: boolean;
+  /** Whether the player's run is now the ghost of this difficulty. */
+  readonly newBest: boolean;
 }
 
 /** What the store holds, and the only ways to change it. */
@@ -48,6 +81,17 @@ export interface AppState {
    * game has finished, or when the finished game came without a log.
    */
   readonly lastReplayLog: ReplayLog | null;
+  /** The ghost that the current race is run against (M4-T05); `null` outside a race. */
+  readonly raceGhost: ReplayLog | null;
+  /** The race that just ended, while its result shows; otherwise `null`. */
+  readonly finishedRace: FinishedRace | null;
+  /**
+   * Menu or race result to race, on the ghost's own board: the seed is the log's and none is drawn. Refused
+   * (`false`, nothing changes) for an unknown preset or a log whose board is not that preset's.
+   */
+  startRace(presetId: PresetId, ghost: ReplayLog): boolean;
+  /** Race to race result, with the race that ended. Returns `false` if refused, and keeps the first result. */
+  finishRace(race: FinishedRace): boolean;
   /** Menu to playing, on the given preset, with a new seed. Returns `false` and changes nothing if refused. */
   startGame(presetId: PresetId): boolean;
   /** Playing or result to playing: the same preset, a new seed. Returns `false` if refused. */
@@ -78,6 +122,9 @@ export interface AppStoreOptions {
 
 const isPresetId = (value: unknown): value is PresetId =>
   typeof value === 'string' && Object.hasOwn(PRESETS, value);
+
+const sameBoard = (a: BoardConfig, b: BoardConfig): boolean =>
+  a.width === b.width && a.height === b.height && a.mineCount === b.mineCount;
 
 /**
  * Makes the store of the client. Every action goes through the screen table (`nextScreen`): one that the table
@@ -110,6 +157,21 @@ export function createAppStore(options: AppStoreOptions = {}): AppStore {
       finished: null,
       isRetry: false,
       lastReplayLog: null,
+      raceGhost: null,
+      finishedRace: null,
+      startRace: (presetId, ghost) =>
+        isPresetId(presetId) &&
+        sameBoard(ghost.config, PRESETS[presetId]) &&
+        move('startRace', (s) => ({
+          presetId,
+          seed: ghost.seed,
+          gameId: s.gameId + 1,
+          raceGhost: ghost,
+          finishedRace: null,
+          finished: null,
+          isRetry: false,
+        })),
+      finishRace: (race) => move('finishRace', () => ({ finishedRace: race })),
       startGame: (presetId) =>
         isPresetId(presetId) &&
         move('start', (s) => ({
@@ -118,6 +180,8 @@ export function createAppStore(options: AppStoreOptions = {}): AppStore {
           gameId: s.gameId + 1,
           finished: null,
           isRetry: false,
+          raceGhost: null,
+          finishedRace: null,
         })),
       newGame: () =>
         get().presetId !== null &&
@@ -133,7 +197,14 @@ export function createAppStore(options: AppStoreOptions = {}): AppStore {
         get().presetId !== null &&
         move('retry', (s) => ({ gameId: s.gameId + 1, finished: null, isRetry: true })),
       toMenu: () =>
-        move('toMenu', () => ({ presetId: null, seed: null, finished: null, isRetry: false })),
+        move('toMenu', () => ({
+          presetId: null,
+          seed: null,
+          finished: null,
+          isRetry: false,
+          raceGhost: null,
+          finishedRace: null,
+        })),
     };
   });
 }

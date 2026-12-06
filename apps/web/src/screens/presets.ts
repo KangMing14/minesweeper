@@ -1,4 +1,4 @@
-import { PRESETS, TimeAttackMode } from '@minesweeper/engine';
+import { PRESETS, RaceMode, TimeAttackMode } from '@minesweeper/engine';
 import type { BoardConfig } from '@minesweeper/engine';
 import type { PresetId } from '../state/appStore.js';
 
@@ -27,6 +27,31 @@ export const PRESET_LIST: readonly PresetInfo[] = (Object.keys(PRESETS) as Prese
   const mode = new TimeAttackMode(id);
   return { id, name: capitalize(id), config: mode.boardConfig(), mode };
 });
+
+/**
+ * The race rules of each difficulty (M4-T05). The registry's one `'race'` slot holds the intermediate mode, so
+ * the ghost race builds the mode of the difficulty it was asked for, as the menu does for `TimeAttackMode`
+ * (developer decision of 2026-12-04, `DECISIONS.md`, "Race rules and ADR-010 (M4-T03)").
+ */
+const RACE_MODES: ReadonlyMap<PresetId, RaceMode> = new Map(
+  PRESET_LIST.map(({ id }) => [id, new RaceMode(id)]),
+);
+
+/**
+ * The race mode of a difficulty.
+ *
+ * @param id - The preset id.
+ * @returns A `RaceMode` on that preset's board.
+ * @example
+ * ```ts
+ * raceModeOf('expert').boardConfig().width; // 30
+ * ```
+ */
+export function raceModeOf(id: PresetId): RaceMode {
+  const mode = RACE_MODES.get(id);
+  if (mode === undefined) throw new RangeError(`unknown preset: ${String(id)}`);
+  return mode;
+}
 
 /**
  * Finds a preset by id.

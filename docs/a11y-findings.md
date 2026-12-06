@@ -10,7 +10,7 @@ Written in M3-T08 with the `accessibility-review` checklist (WCAG 2.1 AA), for t
 
 ### Summary
 
-**Open issues:** 13 | **Critical:** 0 | **Major:** 2 | **Minor:** 11 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
+**Open issues:** 13 for the solo client, and six more for the ghost race (G1 to G6, M4-T05; see the last section) | **Critical:** 0 | **Major:** 2 | **Minor:** 11 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
 
 Decided and done in M3-T08: the board is a named `application` (it was a focusable `img`); the keyboard ring shows on keyboard focus; cursor moves, reveals, flags and the end of a game go to a live region; a skip link exists; `R` and `Shift+R` work only inside the game region (developer decision of 2026-11-27, option A of the three that M3-T06 listed).
 
@@ -112,3 +112,18 @@ Run by the developer on 2026-11-29 and 2026-11-30 (Brave 1.100.58 on Windows 11,
 - **Expert board:** scales with the window width down to the minimum cell size, then the wrapper scrolls sideways, as designed. The height does not follow, so on a short window the page scrolls vertically; that is the M3-T03 design (the width decides), not a defect, and a layout that also fits the height belongs to M10-T04 and M10-T06. Smoothness: the developer reports that the expert board feels smooth.
 - **Skip link:** visible only while it has the focus and present only on the play screen, so it shows "sometimes"; the developer's note does not say what they expected.
 - **Not tried:** JAWS, VoiceOver, a touch device, zoom, forced colors, low vision; the role NVDA announced and its mode were not written down.
+
+## Ghost race (M4-T05)
+
+Written in M4-T05, on paper and from jsdom and Playwright tests only: nobody has played the ghost race with a screen reader, a touch device or a keyboard-only run by hand. Standard: WCAG 2.1 AA. Open issues: 6, none critical, all minor. M10-T05 starts from this table as well.
+
+| # | Issue | WCAG | Severity | Recommendation |
+|---|---|---|---|---|
+| G1 | There is no skip link in a race (`SkipLink` shows only while the screen is `playing`), and the board comes after the heading, the HUD, the two lanes and the mini board. The first Tab after the countdown is already on the board (it has the focus), so the cost is for a user who tabs back. | 2.4.1 Bypass Blocks | Minor | Show the skip link on the race screen once the board exists, or give the lanes no tab stop (they have none today). |
+| G2 | The countdown (about 3 seconds) cannot be skipped, paused or lengthened, and a screen reader that is still speaking "Ghost race starting in 3." may cut or delay the numbers. The race itself starts at the same moment for everyone, as in a real race. | 2.2.1 Timing Adjustable (a real-time event is an exception) | Minor | Decide in M6-T04 (the server countdown replaces this placeholder) whether to give a spoken lead-in before the clock starts. |
+| G3 | The lanes are `progressbar`s with a value text ("51 of 71 safe cells") but are not live, so a screen reader user hears nothing of the ghost's progress during the race; they learn that the ghost finished first only from the result heading. The silence is deliberate (an update every tenth of a second would be noise). | 1.3.1, 4.1.3 Status Messages | Minor | Test with a screen reader; if it is too quiet, announce the ghost's progress at a coarse step (every 25%). |
+| G4 | The mini board is a canvas with a static name ("Your ghost's board, 9 by 9"); what it shows is not available as text. The lanes carry the numbers. | 1.1.1, 1.3.1 | Minor | Same as P1 for the finished board: a text description if users ask for it. |
+| G5 | The bars differ by label and by the number beside them, and by fill color (accent and muted text); the contrast of each fill against the track was not computed. | 1.4.11 Non-text Contrast | Minor | Add the pairs to `glyphContrast.test.ts` or `tokens.test.ts`. |
+| G6 | At the end of a race the live region says the last command ("You cleared the board in 12.3 seconds.") and the result heading takes the focus and says who won, so a win is spoken twice, as in R2 for solo play. | 3.2.2, 4.1.3 | Minor | Decide with R2 after a screen reader pass. |
+
+Keyboard order of the race screen: heading (focus on mount), then, after the countdown, the board (it takes the focus), "Leave race". `R` and `Shift+R` are not heard (the screen is not inside the game region). On the result screen: the heading takes the focus, then "Race again", "Change difficulty"; the finished board is an image and not a tab stop.

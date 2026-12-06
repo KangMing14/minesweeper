@@ -15,6 +15,13 @@ export interface MenuScreenProps {
    * shows no records.
    */
   readonly stats?: (presetId: PresetId) => PresetStats;
+  /**
+   * How long the stored ghost of a difficulty takes, in milliseconds, or `null` if it has none (M4-T05).
+   * Without this prop the menu has no ghost section.
+   */
+  readonly ghosts?: (presetId: PresetId) => number | null;
+  /** Called with the difficulty whose ghost the player chose to race. */
+  readonly onRaceGhost?: (presetId: PresetId) => void;
 }
 
 /** Pixels per cell of the small board drawings, so the three sizes can be compared by eye. */
@@ -49,7 +56,7 @@ function RecordsRow({ name, stats }: { name: string; stats: PresetStats }): JSX.
  * <MenuScreen onStart={(id) => store.getState().startGame(id)} />
  * ```
  */
-export function MenuScreen({ onStart, stats }: MenuScreenProps): JSX.Element {
+export function MenuScreen({ onStart, stats, ghosts, onRaceGhost }: MenuScreenProps): JSX.Element {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const records =
     stats === undefined ? [] : PRESET_LIST.map((preset) => ({ preset, stats: stats(preset.id) }));
@@ -99,6 +106,42 @@ export function MenuScreen({ onStart, stats }: MenuScreenProps): JSX.Element {
         Click to reveal a cell and right-click to flag a mine. On the keyboard, use the arrow keys
         to move, Space to reveal, F to flag and Enter to open the cells around a number.
       </p>
+      {ghosts === undefined ? null : (
+        <div className="mt-8">
+          <h3 className="text-lg font-semibold">Race your ghost</h3>
+          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+            Race your fastest win on its own board, against a replay of that run. Win a game on a
+            difficulty to get a ghost.
+          </p>
+          <ul role="list" aria-label="Ghost races" className="mt-3 flex flex-col gap-2">
+            {PRESET_LIST.map(({ id, name }) => {
+              const time = ghosts(id);
+              return (
+                <li key={id}>
+                  {time === null ? (
+                    <p className="px-4 text-ink-muted">
+                      {name}: no ghost yet. Win a game to set one.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      className="w-full rounded-lg border border-cell-hidden bg-raised px-4 py-3 text-left hover:border-accent"
+                      onClick={() => {
+                        onRaceGhost?.(id);
+                      }}
+                    >
+                      <span className="block font-semibold">Race on {name}</span>{' '}
+                      <span className="block text-ink-muted">
+                        Your ghost: {formatDuration(time)}
+                      </span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {hasRecords ? (
         <div className="mt-8">
           <table className="w-full border-collapse text-base">
