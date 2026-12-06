@@ -1,11 +1,16 @@
 import type { BoardConfig } from '@minesweeper/engine';
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type JSX, type ReactNode } from 'react';
 import { AnnouncerProvider } from './a11y/Announcer.js';
 import { SkipLink } from './a11y/SkipLink.js';
+import { createGhostStore } from './ghost/createGhostStore.js';
+import type { GhostStore } from './ghost/GhostStore.js';
+import { ghostTimeMs } from './ghost/ghostRace.js';
 import { attachRestartKeys } from './input/restartKeys.js';
+import { GhostRaceScreen } from './screens/GhostRaceScreen.js';
 import { MenuScreen } from './screens/MenuScreen.js';
 import { PlayScreen } from './screens/PlayScreen.js';
-import { presetInfo } from './screens/presets.js';
+import { presetInfo, raceModeOf } from './screens/presets.js';
+import { RaceResultScreen } from './screens/RaceResultScreen.js';
 import { ResultScreen } from './screens/ResultScreen.js';
 import type { GameSession } from './session/GameSession.js';
 import { AppStoreContext, createAppStore, useAppStore, type AppStore } from './state/appStore.js';
@@ -21,6 +26,8 @@ export interface AppProps {
   readonly createSession?: (config: BoardConfig, seed: number) => GameSession;
   /** Where finished games are recorded (M3-T07). Defaults to the browser's `localStorage`, or memory. */
   readonly statsStore?: StatsStore;
+  /** Where the best run of each difficulty is kept, to be raced as a ghost (M4-T05). Defaults to `localStorage`, or memory. */
+  readonly ghostStore?: GhostStore;
 }
 
 /**
@@ -70,7 +77,12 @@ function GameRegion({
 function Screens({
   createSession,
   statsStore,
-}: Pick<AppProps, 'createSession'> & { readonly statsStore: StatsStore }): JSX.Element {
+  ghostStore,
+}: Pick<AppProps, 'createSession'> & {
+  readonly statsStore: StatsStore;
+  readonly ghostStore: GhostStore;
+}): JSX.Element {
+  const appStore = useContext(AppStoreContext);
   const screen = useAppStore((s) => s.screen);
   const presetId = useAppStore((s) => s.presetId);
   const seed = useAppStore((s) => s.seed);
@@ -82,6 +94,10 @@ function Screens({
   const finishGame = useAppStore((s) => s.finishGame);
   const retryGame = useAppStore((s) => s.retryGame);
   const toMenu = useAppStore((s) => s.toMenu);
+  const raceGhost = useAppStore((s) => s.raceGhost);
+  const finishedRace = useAppStore((s) => s.finishedRace);
+  const startRace = useAppStore((s) => s.startRace);
+  const finishRace = useAppStore((s) => s.finishRace);
 
   if (screen === 'playing' && presetId !== null && seed !== null) {
     const preset = presetInfo(presetId);
@@ -97,8 +113,12 @@ function Screens({
             // Record only when the store took the game: a second report of the same game (StrictMode runs
             // the play screen's effect twice) is refused by the screen table and must not count twice.
             // A retry of the same board is not a new attempt for the statistics (M3-T07, developer decision).
-            if (finishGame({ presetId, seed, view, result }, replayLog) && !isRetry) {
-              statsStore.record(presetId, result);
+            const accepted = finishGame({ presetId, seed, view, result }, replayLog);
+            if (accepted && !isRetry) statsStore.record(presetId, result);
+            // Every won game is offered as a ghost, a retry included: the store keeps only a strictly faster
+            // win, and a faster run on a board the player knows is still the better run to race (M4-T05).
+            if (accepted && result.outcome === 'won' && replayLog !== undefined) {
+              ghostStore.offer(presetId, replayLog);
             }
           }}
           onNewGame={newGame}
@@ -115,24 +135,76 @@ function Screens({
       </GameRegion>
     );
   }
-  return <MenuScreen onStart={startGame} stats={(id) => statsStore.summary(id)} />;
+  if (screen === 'race' && presetId !== null && raceGhost !== null) {
+    const preset = presetInfo(presetId);
+    return (
+      <GhostRaceScreen
+        // A rematch is a new screen, even when the ghost's seed repeats.
+        key={gameId}
+        presetName={preset.name}
+        mode={raceModeOf(presetId)}
+        ghostLog={raceGhost}
+        onFinish={(draft, replayLog) => {
+          // A second report of the same end (the screen reports once per race, but the app must not trust that)
+          // must not offer the run again: the first report moves the store to the result, so a later one is
+          // dropped before anything is saved.
+          if (appStore?.getState().screen !== 'race') return;
+          const newBest =
+            draft.you.outcome === 'won' &&
+            replayLog !== undefined &&
+            ghostStore.offer(presetId, replayLog);
+          finishRace({ ...draft, newBest });
+        }}
+        onMenu={toMenu}
+        {...(createSession === undefined ? {} : { createSession })}
+      />
+    );
+  }
+  if (screen === 'raceResult' && finishedRace !== null) {
+    return (
+      <RaceResultScreen
+        race={finishedRace}
+        onRaceAgain={() => {
+          // The ghost of the difficulty now: the player's own run if it was a new best.
+          const ghost = ghostStore.best(finishedRace.presetId);
+          if (ghost === null || !startRace(finishedRace.presetId, ghost)) toMenu();
+        }}
+        onMenu={toMenu}
+      />
+    );
+  }
+  return (
+    <MenuScreen
+      onStart={startGame}
+      stats={(id) => statsStore.summary(id)}
+      ghosts={(id) => {
+        const ghost = ghostStore.best(id);
+        return ghost === null ? null : ghostTimeMs(ghost);
+      }}
+      onRaceGhost={(id) => {
+        const ghost = ghostStore.best(id);
+        if (ghost !== null) startRace(id, ghost);
+      }}
+    />
+  );
 }
 
 /**
  * The app: a header with the game name and the theme button, and the screen of the current state of the
  * client (menu, play, result).
  *
- * @param props - Optional store and session factory, for tests.
+ * @param props - Optional store, session factory and stores, for tests.
  * @returns The page.
  * @example
  * ```tsx
  * createRoot(element).render(<App />);
  * ```
  */
-export function App({ store, createSession, statsStore }: AppProps = {}): JSX.Element {
+export function App({ store, createSession, statsStore, ghostStore }: AppProps = {}): JSX.Element {
   const [theme, setTheme] = useState<ThemePreference>('system');
   const [appStore] = useState(() => store ?? createAppStore());
   const [stats] = useState(() => statsStore ?? createStatsStore());
+  const [ghosts] = useState(() => ghostStore ?? createGhostStore());
 
   useEffect(() => {
     applyTheme(theme);
@@ -158,6 +230,7 @@ export function App({ store, createSession, statsStore }: AppProps = {}): JSX.El
           <main className="mx-auto w-full max-w-6xl px-5 py-6">
             <Screens
               statsStore={stats}
+              ghostStore={ghosts}
               {...(createSession === undefined ? {} : { createSession })}
             />
           </main>

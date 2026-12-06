@@ -110,8 +110,8 @@ File: `docs/milestones/M4-mode-framework-ghost-race.md`. Tag when finished: `m4-
 | M4-T01 | `GameMode` interface and registry        | Done        |#44|f005e18|2026-12-02|
 | M4-T02 | `TimeAttackMode`                         | Done        |#45|09f661f|2026-12-03|
 | M4-T03 | `RaceMode` and tie-break rules (ADR-010) | Done        |#46|f935e2a|2026-12-04|
-| M4-T04 | Ghost recorder and player                | Done        |     |        |         |
-| M4-T05 | Ghost race UI                            | Not started |     |        |         |
+| M4-T04 | Ghost recorder and player                | Done        |#47|6024b86|2026-12-05|
+| M4-T05 | Ghost race UI                            | Done        |     |        |         |
 
 ## M5 First Networked Race
 

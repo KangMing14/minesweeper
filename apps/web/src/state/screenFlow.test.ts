@@ -13,6 +13,12 @@ const ALLOWED: readonly (readonly [Screen, ScreenEvent, Screen])[] = [
   ['result', 'newGame', 'playing'],
   ['result', 'retry', 'playing'],
   ['result', 'toMenu', 'menu'],
+  // M4-T05: the ghost race.
+  ['menu', 'startRace', 'race'],
+  ['race', 'finishRace', 'raceResult'],
+  ['race', 'toMenu', 'menu'],
+  ['raceResult', 'startRace', 'race'],
+  ['raceResult', 'toMenu', 'menu'],
 ];
 
 describe('nextScreen', () => {

@@ -1,14 +1,25 @@
-// M3-T05. The screen flow of the client as data: which screen follows which event. An enum plus a table is
+// M3-T05 (M4-T05: the ghost race). The screen flow of the client as data: which screen follows which event. An enum plus a table is
 // enough on the client (ARCHITECTURE.md, "Design patterns": State is for the match lifecycle on the server).
 
-/** The three screens of the solo client. */
-export const SCREENS = ['menu', 'playing', 'result'] as const;
+/**
+ * The screens of the client: the three of solo play, and the two of the ghost race (M4-T05). `race` covers the
+ * countdown and the race itself, which are phases of one screen and not separate states.
+ */
+export const SCREENS = ['menu', 'playing', 'result', 'race', 'raceResult'] as const;
 
 /** A screen of the client. */
 export type Screen = (typeof SCREENS)[number];
 
 /** Everything that can move the client from one screen to another. */
-export const SCREEN_EVENTS = ['start', 'finish', 'newGame', 'retry', 'toMenu'] as const;
+export const SCREEN_EVENTS = [
+  'start',
+  'finish',
+  'newGame',
+  'retry',
+  'toMenu',
+  'startRace',
+  'finishRace',
+] as const;
 
 /** Something that moves the client from one screen to another. */
 export type ScreenEvent = (typeof SCREEN_EVENTS)[number];
@@ -18,9 +29,11 @@ export type ScreenEvent = (typeof SCREEN_EVENTS)[number];
  * a name such as `constructor` from untyped input is never read from the prototype.
  */
 const TABLE: Readonly<Record<Screen, Readonly<Partial<Record<ScreenEvent, Screen>>>>> = {
-  menu: { start: 'playing' },
+  menu: { start: 'playing', startRace: 'race' },
   playing: { finish: 'result', newGame: 'playing', retry: 'playing', toMenu: 'menu' },
   result: { newGame: 'playing', retry: 'playing', toMenu: 'menu' },
+  race: { finishRace: 'raceResult', toMenu: 'menu' },
+  raceResult: { startRace: 'race', toMenu: 'menu' },
 };
 
 /**
