@@ -54,6 +54,8 @@ stateDiagram-v2
   Finished --> [*]
 ```
 
+**When a match ends ([ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md)).** The first win ends the match at once: the other player's game is ended by the server and scored as a DNF by its progress at that moment (`decide` rule 3, so rule 2 is reached only by two wins in one processing step). A match with no winner ends when both runs are over (a mine, a forfeit or the command limit). A forfeit applies only to a player whose game has not ended, so a finished win is never overturned by a late disconnect. The match result is final for both players, and the layout may be released (D-14), when the match ends. The engine is unchanged; `Match` never passes `forfeited` for a player whose game has ended.
+
 The race clock never pauses. A player who drops keeps their slot for the grace period (D-05, working value 30 s) but loses time while away, which keeps the race fair to the opponent.
 
 ## Engine domain model

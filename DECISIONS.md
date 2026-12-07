@@ -34,7 +34,7 @@ Where decisions live: **architecture decision records (ADRs)** in `docs/adr/`, o
 
 ## ADR index
 
-Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-009 in M1-T05 and ADR-010 in M4-T03; all are `Accepted`. Every other row stays `Planned` until its task commits the file.
+Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-009 in M1-T05, ADR-010 in M4-T03 and ADR-017 in M4-T10; all are `Accepted`. ADR-017 was added after the plan's ADR-016 and is out of number order with the planned rows on purpose (ADR-011 to ADR-016 are reserved for the tasks named). Every other row stays `Planned` until its task commits the file.
 
 | ADR | Decision | Task | Status |
 |---|---|---|---|
@@ -54,6 +54,7 @@ Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-
 | ADR-014 | Hosting provider (D-09) | M9-T02 | Planned |
 | ADR-015 | Platform priority and touch (D-08) | M10-T04 | Planned |
 | ADR-016 | Telemetry and privacy (D-13) | M10-T07 | Planned |
+| [ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md) | When a race match ends, and when a forfeit applies (completes ADR-010) | M4-T10 | Accepted |
 
 ## Errata to accepted ADRs
 
@@ -63,6 +64,7 @@ Accepted ADRs are never edited (see above). Corrections of fact are listed here 
 - **ADR-007, Context:** it says spec 7.2 asked for Doxygen-style comments. Spec 7.2 and section 5 reject Doxygen; the request came from the original brief. The decision itself (TSDoc and TypeDoc) is unaffected. Found in the M0 review (L6).
 - **ADR-009, Consequences:** "the mine layout still leaves the engine only through `exposedMines` after a game ends" is incomplete: `gameLost.mineIndex` is a second path, and after a losing chord it names a mine the player did not click. The D-14 rule applies to both (M1 review, I1; M1-T09).
 - **ADR-005, Decision table (Testing):** "Playwright from M3-T08" holds for end-to-end specs; `playwright` and `@vitest/browser-playwright` are devDependencies from M2-T06, where Vitest browser mode needs them (developer decision of 2026-11-21; M2-T06).
+- **ADR-010, Decision:** it is silent on what ends a race match, and its "a run that is still unfinished when the match ends is a DNF" and "final for both players" lean on that. [ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md) says it (the first win ends the match; a forfeit applies only to a player whose game has not ended). The decision of ADR-010 itself is unaffected. Found in the M4 review (I2; M4-T10).
 - **ADR-002 and `DEVELOPMENT_GUIDE.md`:** "lint bans any import that leaves the package" is the combined effect of lint and the compiler, not of lint alone (M0 review, L3). The guide now says so.
 
 ## Dependency advisories
@@ -311,8 +313,8 @@ No ADR, no open decision settled and no new dependency. ADR-002 holds (a mode is
 - **Defaults proposed by the author and not changed by the developer.** The ranked race board is `intermediate` (the working assumption). A mine hit stays a DNF and there is no time penalty, so `/brainstorming` was not needed. Every draw has the reason `'tie'` (a double DNF with equal progress, a double forfeit, equal times), because `MatchOutcome.reason` is a closed set. A forfeit against a clear has the reason `'forfeit'`, not `'opponent-dnf'`. Results that cannot be ordered throw `RangeError` instead of being guessed.
 - **For M4-T04 and M4-T05 (ghost).** `decide` needs two `PlayerResult`s. A ghost's game comes from `replay`, so `RaceMode.playerResult` can score a finished ghost but throws for an unfinished one (its 3BV is unknown); the ghost screen builds the ghost's `PlayerResult` itself from `GhostPlayer.result()` and `progress()`, and `decide` never reads `threeBV`. Advance the ghost to the end of its log before calling `decide`: a ghost still running when the player finishes would count as a DNF and the reason would be `'opponent-dnf'` instead of `'faster'`, although the outcome is the same. The ghost race is local and has no opponent who could use the layout, so the D-14 release rule does not bind it. Use `new RaceMode(preset)` for the chosen difficulty; `registry.get('race')` is the intermediate instance.
 - **For M5-T01 and M5-T05 (protocol and server).** ADR-010 fixes what a race DNF frame carries: a DNF notice with no mine index and no layout-derived number, also in a `delta`. The leak test covers `exposedMines`, `GameLost.mineIndex`, `GameResult.threeBV` and `threeBVPerSecond`, the `delta`, the result record and the live-region text. Both players get the layout, the mine indices and the result records only when the match result is final for both players.
-- **For M5-T04 (match).** Use the registered instance, `defaultModes().get('race')`, for a ranked match. A game that is stuck (the command limit, M2-T07) is unfinished and scores as a DNF by its progress. A draw is a normal outcome (`winnerIndex: null`).
-- **For M6-T03 (ADR-011).** A forfeit is scored with `playerResult(game, true)` and loses to any non-forfeit, whatever the progress, so leaving a race is never better than losing it. Two forfeits are a draw.
+- **For M5-T04 (match).** Use the registered instance, `defaultModes().get('race')`, for a ranked match. A game that is stuck (the command limit, M2-T07) is unfinished and scores as a DNF by its progress. A draw is a normal outcome (`winnerIndex: null`). **When a match ends ([ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md), M4-T10):** the first win moves `PlayingState` to `FinishedState` at once, and the other player's game is ended by the server and scored as a DNF by its progress at that moment (`decide` rule 3); a match with no winner ends when both runs are over; there is no timeout in M5.
+- **For M6-T03 (ADR-011).** A forfeit is scored with `playerResult(game, true)` and loses to any non-forfeit, whatever the progress, so leaving a race is never better than losing it. Two forfeits are a draw. **A forfeit applies only to a player whose game has not ended ([ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md)):** `Match` never passes `forfeited` for a player whose game is won or lost, so a late disconnect cannot overturn a win; the engine's `ModeGames.score(game, true)` is unchanged.
 - **For M8-T04 (rating).** `decide` can return a draw, including two wins at the same millisecond and two wins at `t = 0` on a board that the opening clears; the rating system must treat a draw as a draw.
 - **For the task that marks the exploded mine.** It must obey ADR-010: a race player sees it with the other mine positions, when the match result is final for both players; in solo play and in a local ghost race it may be shown at once. `GameView` and the renderer interface need a decision first (M3 review, M4; `docs/a11y-findings.md`).
 - **Clock.** Recorded in ADR-010: solo and race clocks start at the start signal, so `timeMs` includes the time before the first click. Nothing changed in code.
