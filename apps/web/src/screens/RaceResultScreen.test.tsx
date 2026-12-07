@@ -62,6 +62,30 @@ describe('RaceResultScreen', () => {
     expect(screen.getByText('40 of 71')).toBeTruthy();
   });
 
+  it('takes the number of safe cells from the difficulty, not from the final view’s counters', () => {
+    // M4-T09. The counters of this view say nothing about the board; the table still says 71 and 381.
+    const bare = { ...createGame(PRESETS.beginner, 42).view(), minesRemaining: 0, flagCount: 0 };
+    const { unmount } = render(
+      <RaceResultScreen race={{ ...base(), view: bare }} onRaceAgain={vi.fn()} onMenu={vi.fn()} />,
+    );
+    expect(screen.getAllByText('71 of 71')).toHaveLength(2);
+    unmount();
+    render(
+      <RaceResultScreen
+        race={{
+          ...base(),
+          presetId: 'expert',
+          view: bare,
+          you: { outcome: 'lost', timeMs: null, safeCellsRevealed: 40, threeBV: 20 },
+          outcome: { winnerIndex: 1, reason: 'opponent-dnf' },
+        }}
+        onRaceAgain={vi.fn()}
+        onMenu={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('40 of 381')).toBeTruthy();
+  });
+
   it('tells the player when the run is the new ghost, and only then', () => {
     const { unmount } = render(
       <RaceResultScreen

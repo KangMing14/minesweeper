@@ -7,7 +7,7 @@
 ## Conversation Handoff Package
 
 1. **Project context.** Browser-based competitive Minesweeper in TypeScript, OOP, pnpm monorepo (`packages/engine`, `packages/protocol`, `apps/server`, `apps/web`). MVP: 1v1 race on an identical seeded board with a guaranteed shared safe opening, plus solo time-attack. Game-mode rules are a Strategy (`GameMode`) living in the engine. A ghost is a recorded `ReplayLog` played back as a stand-in opponent, which lets race rules be built and tested locally.
-2. **Tasks:** M4-T01 to M4-T05, in order.
+2. **Tasks:** M4-T01 to M4-T05, in order; then M4-T06 to M4-T09, which came from the milestone review (`docs/reviews/M4-review.md`). M4 is tagged `m4-complete` after M4-T06 is done. The review also proposed M4-T10 (when a race match ends, and whether a forfeit can overturn a finished win) and M4-T11 (the exploded-mine marker); both are decisions for the developer, not tasks of this list yet.
 3. **Prerequisites and baseline:** tag `m3-complete`. Copy the actual exported signatures of `createGame`, `Game`, `GameResult`, `ReplayLog`, `replay`, `PRESETS`, and the web `GameSession`, `LocalSession` before starting.
 4. **Locked decisions:** ADR-001..009; mode rules are pure and live in `packages/engine/src/modes`; ties and DNFs are resolved deterministically (Review Focus #3); open items D-01 (ranked race preset), D-02 (mine-hit rule) and D-03 (match format, single round for now) are settled in M4-T03 as ADR-010.
 5. **Deliverables:** `GameMode`, `ModeRegistry`, `TimeAttackMode`, `RaceMode`, `GhostPlayer`, ghost race UI, ADR-010.
@@ -41,8 +41,8 @@
 - **Description:** implement `TimeAttackMode` with preset-based board config.
 - **Prerequisites:** M4-T01.
 - **Implementation guidance:** `new TimeAttackMode(preset: 'beginner' | 'intermediate' | 'expert')`; `id` is `'time-attack'`; `decide` with one result returns `winnerIndex: 0` if won else `null` with reason `'faster'` or `'opponent-dnf'` as appropriate (document the convention for solo runs). Clock start for solo play is the start signal; record this in ADR-010 along with the race rules, so solo and race share one definition. **3BV of an unfinished game (decided 2026-12-02, `DECISIONS.md`, "Game modes (M4-T01)"):** `createGame(seed)` of a mode wraps `SeededBoardGenerator` in a `BoardGenerator` that changes nothing and records the 3BV of the game it builds, in a `WeakMap` owned by the mode instance; `playerResult` uses `result()` for a finished game and the record otherwise, and throws a `RangeError` for an unfinished game the mode did not create. Write that as one internal helper (not exported from `index.ts`) that `TimeAttackMode` and `RaceMode` share, with its own tests, and register the mode in `defaultModes()` (replacing its `TODO(M4-T02)`). **Decided 2026-12-03 (option A, `DECISIONS.md`, "Time attack mode (M4-T02)"):** `ModeId` has one `'time-attack'` slot and the registry refuses duplicates, so `defaultModes()` registers one `TimeAttackMode` (beginner, the default of `preset`) and the web menu builds the three difficulties itself with `new TimeAttackMode(id)` (`PresetInfo.mode`); it does not look the mode up in the registry. `decide`: a win is `{ 0, 'faster' }`, a loss or a did-not-finish `{ null, 'opponent-dnf' }`, a forfeit `{ null, 'forfeit' }`; any other number of results throws.
-- **Expected output:** `modes/time-attack.ts`, tests, web integration so the menu uses `ModeRegistry`.
-- **Testing requirements:** win and loss results; unfinished game gives DNF; the solo flow from M3 still works through the registry.
+- **Expected output:** `modes/time-attack.ts`, `modes/mode-games.ts`, tests, and the web menu holding one `TimeAttackMode` per difficulty (`PresetInfo.mode`). The registry has the one `'time-attack'` slot (beginner) and the menu does not look anything up in it (developer decision of 2026-12-03, option A).
+- **Testing requirements:** win and loss results; unfinished game gives DNF; the solo flow from M3 still works with each difficulty's mode in `PRESET_LIST` (names, order, boards and accessible names unchanged).
 - **Acceptance criteria:** M3 e2e smoke test still passes.
 - **Relevant skills:** baseline.
 - **Documentation updates:** TSDoc; `ARCHITECTURE.md`.
@@ -62,7 +62,7 @@
 ### M4-T04 Ghost recorder and player
 
 - **Objective:** replay a recorded run as a live opponent.
-- **Description:** `GhostPlayer` over a `ReplayLog`, plus saving the last run per preset.
+- **Description:** `GhostPlayer` over a `ReplayLog`, plus keeping the best run per preset (the fastest win; a loss is never kept). The task first said "the last run"; its own guidance and M4-T05 said best, and the code keeps the best (`DECISIONS.md`, "Ghost recorder and player (M4-T04)").
 - **Prerequisites:** M4-T03, M2-T04.
 - **Implementation guidance:** `new GhostPlayer(log: ReplayLog)`. `advanceTo(tMs: number): GameView` applies all commands with `t <= tMs`, never moves backward (calling with a smaller `tMs` returns the current view unchanged), and is cheap per call (incremental, not replaying from scratch). A ghost's game comes from `replay`, not from a mode, so it has no recorded 3BV: it reports `progress()` and a finished `result()`, and if scoring an unfinished ghost needs a 3BV, ask the developer for a `Game` member (`DECISIONS.md`, "Game modes (M4-T01)"). Also expose `progress(): number` (safe cells revealed) and `result(): GameResult | undefined`. In `apps/web`, store the best run's `ReplayLog` per preset using the `StatsStore` pattern (versioned JSON, try/catch, size cap).
 - **Expected output:** `engine/src/modes/ghost.ts`, `apps/web/src/ghost/GhostStore.ts`, tests.
@@ -82,3 +82,60 @@
 - **Acceptance criteria:** CI green; tag `m4-complete` after milestone review.
 - **Relevant skills:** baseline; `/frontend-design`; `/ux-copy`; `/requesting-code-review`.
 - **Documentation updates:** `README.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `CHANGELOG.md`.
+
+---
+
+Added after `docs/reviews/M4-review.md` (2026-12-06). Finding IDs (I1 to I3, M1 to M6) are the review's. All four tasks were done in the review conversation (Prompt F1, one pull request), because each is small, checkable in the sandbox and needs no decision that the developer has not made. Developer answers of 2026-12-06 to the review's two questions: **Q1** (when a race ends) as the reviewer recommended: the first win ends the match, the other run is scored as a DNF by its progress at that moment, and a forfeit applies only to a player whose game has not ended; **Q2** (the shape of the exploded-mine marker): the reviewer's choice. Neither is written as an ADR or a task yet (M4-T10 and M4-T11 in the review).
+
+### M4-T06 M4 close-out: tracker cells, session log, README status, CHANGELOG, review on record
+
+- **Objective:** `main` carries the M4 close-out, so the tag can sit on a tree that tells the truth (review I1).
+- **Description:** documentation only, as `d8c91eb` was for M1, `9ee9955` for M2 and M3-T09 for M3.
+- **Prerequisites:** M4-T05 merged.
+- **Implementation guidance:** commit the `ROADMAP.md` cells of M4-T05 and the session log `docs/workflow/sessions/2026-12-06-M4-T05.md` as they are in the snapshot; add `docs/reviews/M4-review.md` with a status note; replace the README status paragraph; add the four follow-up rows and change the task count everywhere it is written (97 to 101); CHANGELOG entries; one session log for the batch.
+- **Expected output:** changed docs only.
+- **Testing requirements:** none (no code). `pnpm check:links` and `pnpm format:check` pass.
+- **Acceptance criteria:** the M4-T01 to M4-T05 rows have PR, commit and date that match `GIT_STATE.txt`; the review is committed; `grep` finds no "97 tasks" outside historical entries.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ROADMAP.md`, `CHANGELOG.md`, `README.md`, `CLAUDE.md`, `PROJECT_OVERVIEW.md`, `DEVELOPMENT_GUIDE.md`, `docs/workflow/HOW_TO_USE.md`.
+- *(Done in the review conversation. After the merge, fill the PR, commit and date cells of M4-T06 to M4-T09, then tag `m4-complete`.)*
+
+### M4-T07 Fix milestone-file drift
+
+- **Objective:** the headline sentences of the milestone files say what the decisions made (review M1, M2).
+- **Description:** wording in two milestone files only; no code, no new decision.
+- **Prerequisites:** M4-T05.
+- **Implementation guidance:** in this file, M4-T02's "Expected output" and "Testing requirements" (the menu builds one `TimeAttackMode` per difficulty and does not look it up in the registry, decision of 2026-12-03) and M4-T04's description (the store keeps the best run, not the last). In `M5-first-networked-race.md`, the acceptance sentence that says no mine information is sent "before game over" (D-14: before the match result is final for both players, ADR-010), and a note in M5-T01 that the `result` frame is where `threeBV` of both players travels and that the `delta` schema gets no looser than that. Leave the rest of the M5-T05 text about when a match ends to M4-T10: ADR-010 does not say it yet.
+- **Expected output:** edited milestone files.
+- **Testing requirements:** none (no code). `pnpm check:links`, `pnpm format:check` pass.
+- **Acceptance criteria:** none of the statements of the review's M1 and M2 survives; `git diff` touches Markdown only.
+- **Relevant skills:** baseline.
+- **Documentation updates:** the two milestone files.
+- *(Done in the review conversation.)*
+
+### M4-T08 Test the second-report guard in `App`
+
+- **Objective:** the guard that stops a second report of one race from offering the run twice is pinned by a test (review M3).
+- **Description:** one test file; no product change.
+- **Prerequisites:** M4-T05.
+- **Implementation guidance:** `App.tsx` drops a report of a race when the store is no longer on the `race` screen (`if (appStore?.getState().screen !== 'race') return;`). `GhostRaceScreen` reports once, so no test reaches it. Render `App` with a stub race screen that hands its `onFinish` to the test, report one winning race twice, and check that the ghost store was offered the run once and that the result shows the first report. The guard already exists, so the test is green at first: prove it with a mutation (remove the guard; the test must fail), then restore.
+- **Expected output:** `apps/web/src/App.raceReport.test.tsx`.
+- **Testing requirements:** plain and StrictMode; the mutation above.
+- **Acceptance criteria:** the branch at `App.tsx:151` is covered; with the guard removed the test fails on the number of `offer` calls.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ARCHITECTURE.md` (the "Ghost race" tests paragraph and the note that the guard was untested).
+- *(Done in the review conversation.)*
+
+### M4-T09 Safe-cell count from the preset in the race result
+
+- **Objective:** one definition of "safe cells" in the race result code (review M4).
+- **Description:** `raceCopy.ts` and `RaceResultScreen.tsx` each compute the total as `width * height - (minesRemaining + flagCount)` from the final view, which works only because `minesRemaining` is the mine count minus the flags. Use the engine's `safeCellCount` on the preset's config instead.
+- **Prerequisites:** M4-T05.
+- **Implementation guidance:** test first: a final view whose `minesRemaining` and `flagCount` do not add up to the mine count (a bare test view) must still give the preset's total in the sentence and in the table. Then change the two files. No change to behavior for a real view.
+- **Expected output:** two small edits and tests.
+- **Testing requirements:** the new tests fail first for the right reason (the total came from the view); all existing race tests pass; `pnpm test:coverage` thresholds hold.
+- **Acceptance criteria:** neither file mentions `minesRemaining` or `flagCount`; `e2e/ghost-race.spec.ts` reads the same table (not run in the sandbox: CI is its check).
+- **Relevant skills:** baseline.
+- **Documentation updates:** none beyond `CHANGELOG.md`.
+- *(Done in the review conversation.)*
+
