@@ -85,7 +85,7 @@ The mouse acts when you release the button, over the cell where you release it. 
 | Read this | For |
 |---|---|
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | The concept, the MVP, what is out of scope, a glossary |
-| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 101 tasks |
+| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 103 tasks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Diagrams, package layout, dependency rule, canonical names |
 | [DECISIONS.md](DECISIONS.md) | ADR index, open decisions, dependency pins |
 | [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | Git workflow, tooling, tests, CI, the task loop |

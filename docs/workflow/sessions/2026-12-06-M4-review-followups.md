@@ -42,8 +42,8 @@ Clean install (`rm -rf node_modules apps/*/node_modules packages/*/node_modules`
 ## Git
 
 - Branch: `chore/m4-review-followups`
-- PR: chore: apply M4 review follow-ups (M4-T06 to M4-T09) [chore] (#TBD)
-- Merge commit: TBD
+- PR: chore: apply M4 review follow-ups (M4-T06 to M4-T09) [chore] (#49)
+- Merge commit: 34efd7b
 
 ## Follow-ups
 
