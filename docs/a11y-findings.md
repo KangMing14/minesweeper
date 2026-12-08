@@ -101,7 +101,7 @@ NVDA (probably with Brave; the mode was not noticed), 2026-11-29 and 2026-11-30.
 
 ### Carried over from the earlier tasks
 
-The M3-T03 to M3-T07 notes in `DECISIONS.md` listed material for this file; where it ended up: the focusable `img` (closed, R1); the ring shown only after the first key (closed for keyboard focus, O5); cursor moves not announced (closed); the global `R` (closed, O1); the skip link target (closed); the board's accessible name without the outcome on the result screen (closed, P1); the exploded mine is not marked on the board (still open, it needs a change to `GameView` or the renderer interface and a decision, and in a race it touches D-14); the "Your records" table dash for a missing number (confirmed in M3-T11: NVDA skips it; now U3); the stuck message `role="alert"` (kept).
+The M3-T03 to M3-T07 notes in `DECISIONS.md` listed material for this file; where it ended up: the focusable `img` (closed, R1); the ring shown only after the first key (closed for keyboard focus, O5); cursor moves not announced (closed); the global `R` (closed, O1); the skip link target (closed); the board's accessible name without the outcome on the result screen (closed, P1); the exploded mine is not marked on the board (still open until it is built: decided in [ADR-018](adr/ADR-018-exploded-mine-marker.md), an optional `GameView.explodedMine` released like `exposedMines`, and built by M4-T12; the marker needs a shape or text cue besides color, and the live region still names no cell); the "Your records" table dash for a missing number (confirmed in M3-T11: NVDA skips it; now U3); the stuck message `role="alert"` (kept).
 
 ### Results of M3-T11
 
