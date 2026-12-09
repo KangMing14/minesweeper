@@ -75,6 +75,7 @@ type GameStatus = "won" | "lost" | "ready" | "playing"
 
 interface GameView
   readonly cells: readonly CellView[]
+  readonly explodedMine?: number
   readonly exposedMines?: readonly number[]
   readonly flagCount: number
   readonly height: number

@@ -120,6 +120,43 @@ describe('buildGameView: exposedMines', () => {
   });
 });
 
+describe('buildGameView: explodedMine (M4-T12, ADR-018)', () => {
+  it('is present for a lost game that is given a mine, and is one of exposedMines', () => {
+    const view = buildGameView(diagonal(), states(9, [4]), 'lost', 8);
+    expect(view.explodedMine).toBe(8);
+    expect(view.exposedMines).toContain(8);
+  });
+
+  it('is absent for a lost game that is given none', () => {
+    const view = buildGameView(diagonal(), states(9, [4]), 'lost');
+    expect('explodedMine' in view).toBe(false);
+  });
+
+  it.each<GameStatus>(['ready', 'playing', 'won'])(
+    'is absent for %s even if a mine is passed',
+    (status) => {
+      const view = buildGameView(diagonal(), states(9, [4]), status, 8);
+      expect('explodedMine' in view).toBe(false);
+    },
+  );
+
+  it('rejects an index that is not a mine of the board', () => {
+    expect(() => buildGameView(diagonal(), states(9, [4]), 'lost', 4)).toThrow(RangeError);
+    expect(() => buildGameView(diagonal(), states(9, [4]), 'lost', 9)).toThrow(RangeError);
+    expect(() => buildGameView(diagonal(), states(9, [4]), 'lost', 1.5)).toThrow(RangeError);
+  });
+
+  it('keeps the cell hidden and the counts unchanged', () => {
+    const plain = buildGameView(diagonal(), states(9, [4]), 'lost');
+    const marked = buildGameView(diagonal(), states(9, [4]), 'lost', 0);
+    expect(marked.cells).toEqual(plain.cells);
+    expect(marked.revealedCount).toBe(plain.revealedCount);
+    expect(marked.flagCount).toBe(plain.flagCount);
+    expect(marked.minesRemaining).toBe(plain.minesRemaining);
+    expect(Object.isFrozen(marked)).toBe(true);
+  });
+});
+
 describe('buildGameView: hidden cells carry no mine information', () => {
   /** Same size, same mine count, different mine positions. */
   const layoutA = new Board({ width: 4, height: 4, mineCount: 3 }, [0, 5, 15]);

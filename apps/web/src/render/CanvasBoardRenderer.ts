@@ -172,6 +172,9 @@ export class CanvasBoardRenderer implements BoardRenderer {
       drawFlag(ctx, theme, x, y, size);
     } else if (code === VISUAL.MINE) {
       drawMine(ctx, theme, x, y, size);
+    } else if (code === VISUAL.EXPLODED_MINE) {
+      drawMine(ctx, theme, x, y, size);
+      drawExplosionRing(ctx, theme, x, y, size);
     } else if (code === VISUAL.WRONG_FLAG) {
       drawFlag(ctx, theme, x, y, size);
       drawCross(ctx, theme, x, y, size);
@@ -278,6 +281,25 @@ function drawMine(
   const glint = Math.max(1, Math.round(size * 0.07));
   ctx.fillStyle = theme.revealed;
   ctx.fillRect(Math.round(cx - size * 0.1), Math.round(cy - size * 0.1), glint, glint);
+}
+
+/**
+ * A ring in the danger color around a mine: the mark of the mine that ended the game. A shape, so it does not
+ * rely on color alone; it lies outside the spikes of the mine and inside the cell (M4-T12, ADR-018).
+ */
+function drawExplosionRing(
+  ctx: CanvasRenderingContext2D,
+  theme: BoardTheme,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const width = Math.max(2, Math.round(size * 0.09));
+  ctx.strokeStyle = theme.danger;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(x + size / 2, y + size / 2, size * 0.46 - width / 2, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 /** A cross over the whole cell, for a flag on a safe cell. A shape, so it does not rely on color alone. */

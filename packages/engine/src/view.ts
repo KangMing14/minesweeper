@@ -41,15 +41,16 @@ export type CellView =
  * @remarks
  * `cells` is in index order (`y * width + x`). `minesRemaining` is the mine count minus the flags placed;
  * it goes below zero when more flags are placed than there are mines. `exposedMines` is present only when
- * `status` is `'won'` or `'lost'`, and then lists every mine, ascending. While a game is in progress no
+ * `status` is `'won'` or `'lost'`, and then lists every mine, ascending. `explodedMine` is present only when
+ * `status` is `'lost'` and names the mine that ended the game (ADR-018). While a game is in progress no
  * field of the view says anything about where the mines are (`CLAUDE.md`, rule 8).
  *
  * Each call of `Game.view()` returns a new snapshot. A snapshot is deeply frozen and never changes.
  *
- * In a race, a player's finished game may end before the match result is final for both players. Until
- * decision D-14 is settled (M4-T03), the server must not pass `exposedMines` on to a client before that
- * point, even though the engine fills it in. The `mineIndex` of the `GameLost` event is a mine position
- * too and falls under the same rule.
+ * In a race, a player's finished game may end before the match result is final for both players. By D-14
+ * (ADR-010) the server must not pass `exposedMines` or
+ * `explodedMine` on to a client before that point, even though the engine fills them in. The `mineIndex`
+ * of the `GameLost` event is a mine position too and falls under the same rule.
  *
  * @example
  * ```ts
@@ -76,6 +77,12 @@ export interface GameView {
   readonly minesRemaining: number;
   /** Every mine, ascending. Present only when `status` is `'won'` or `'lost'`. */
   readonly exposedMines?: readonly CellIndex[];
+  /**
+   * The mine that ended the game: the `mineIndex` of the `gameLost` event. Present only when `status` is
+   * `'lost'`, and then always together with `exposedMines` (it is one of them). For a losing chord it is
+   * the mine the chord reached, not a cell the player clicked. The cell itself stays `'hidden'` in `cells`.
+   */
+  readonly explodedMine?: CellIndex;
 }
 
 /**
@@ -113,18 +120,27 @@ const FLAGGED: CellView = Object.freeze({ state: 'flagged' });
  *
  * Hidden and flagged cells are copied as the shared `hidden` and `flagged` objects, and no mine data is read
  * for them. Mines are read only for `exposedMines`, and only when `status` is `'won'` or `'lost'`.
+ * `explodedMine` is added only for `'lost'` and only when a mine is given (ADR-018); for any other status
+ * it is ignored.
  *
  * Not part of the public API.
  *
  * @param board - The mine layout.
  * @param cellStates - One code per cell: `CELL_HIDDEN`, `CELL_REVEALED` or `CELL_FLAGGED`. Not kept.
  * @param status - The game status to report.
+ * @param explodedMine - The mine that ended a lost game, if known.
  * @returns A new, deeply frozen view.
- * @throws `RangeError` if `cellStates` does not have one entry per cell of the board.
+ * @throws `RangeError` if `cellStates` does not have one entry per cell of the board, or if `explodedMine`
+ * is given for a lost game and is not a mine of the board.
  *
  * @internal
  */
-export function buildGameView(board: Board, cellStates: Uint8Array, status: GameStatus): GameView {
+export function buildGameView(
+  board: Board,
+  cellStates: Uint8Array,
+  status: GameStatus,
+  explodedMine?: CellIndex | null,
+): GameView {
   const { width, height, mineCount } = board.config;
   const total = width * height;
   if (cellStates.length !== total) {
@@ -162,5 +178,12 @@ export function buildGameView(board: Board, cellStates: Uint8Array, status: Game
   for (let i = 0; i < total; i++) {
     if (board.isMine(i)) exposedMines.push(i);
   }
-  return Object.freeze({ ...base, exposedMines: Object.freeze(exposedMines) });
+  const frozenMines = Object.freeze(exposedMines);
+  if (status !== 'lost' || explodedMine === undefined || explodedMine === null) {
+    return Object.freeze({ ...base, exposedMines: frozenMines });
+  }
+  if (!exposedMines.includes(explodedMine)) {
+    throw new RangeError(`explodedMine ${String(explodedMine)} is not a mine of the board`);
+  }
+  return Object.freeze({ ...base, exposedMines: frozenMines, explodedMine });
 }

@@ -58,6 +58,9 @@ export class Game {
   /** Where the game stands. */
   #status: GameStatus = 'ready';
 
+  /** The mine that ended the game (the `mineIndex` of `gameLost`), or null while it has not been lost. */
+  #explodedMine: CellIndex | null = null;
+
   /** How many cells are not mines. Revealing all of them wins the game. */
   readonly #safeCells: number;
 
@@ -292,6 +295,7 @@ export class Game {
     }
     if (mineIndex !== null) {
       this.#status = 'lost';
+      this.#explodedMine = mineIndex;
       events.push(Object.freeze({ type: 'gameLost', t, mineIndex }));
     } else if (this.#revealedCount === this.#safeCells) {
       this.#status = 'won';
@@ -429,7 +433,7 @@ export class Game {
    *
    * @remarks
    * Hidden cells carry no information about mines. `exposedMines` appears only after the game is won or
-   * lost. Each call builds a new, deeply frozen object, so a snapshot never changes under the caller.
+   * lost, and `explodedMine` only after it is lost (ADR-018). Each call builds a new, deeply frozen object, so a snapshot never changes under the caller.
    *
    * @returns The current view.
    *
@@ -442,6 +446,6 @@ export class Game {
    * ```
    */
   view(): GameView {
-    return buildGameView(this.#board, this.#cellStates, this.#status);
+    return buildGameView(this.#board, this.#cellStates, this.#status, this.#explodedMine);
   }
 }

@@ -28,6 +28,7 @@ function makeView(
   cells: readonly CellView[],
   status: GameStatus = 'playing',
   exposedMines?: readonly number[],
+  explodedMine?: number,
 ): GameView {
   const base = {
     width,
@@ -38,7 +39,8 @@ function makeView(
     flagCount: cells.filter((c) => c.state === 'flagged').length,
     minesRemaining: 0,
   };
-  return exposedMines === undefined ? base : { ...base, exposedMines };
+  const withMines = exposedMines === undefined ? base : { ...base, exposedMines };
+  return explodedMine === undefined ? withMines : { ...withMines, explodedMine };
 }
 
 function allHidden(width: number, height: number): GameView {
@@ -211,6 +213,90 @@ describe('drawing one cell', () => {
     expect(ops.some((op) => op.name === 'fillRect' && op.fillStyle === THEME.revealed)).toBe(true);
     expect(ops.some((op) => op.name === 'fill' && op.fillStyle === THEME.danger)).toBe(true);
     expect(ops.some((op) => op.name === 'stroke' && op.strokeStyle === THEME.danger)).toBe(true);
+  });
+
+  describe('the exploded mine (M4-T12, ADR-018)', () => {
+    /** The calls of the first cell with `explodedMine` set to it; cells 0 and 2 are plain mines. */
+    const lostView = (exploded?: number): GameView =>
+      makeView(3, 1, [H, H, H], 'lost', [0, 1, 2], exploded);
+
+    /** The danger-colored ring: an arc that is stroked, not filled. */
+    const ringsIn = (ops: readonly Op[], rect: { x: number; y: number; size: number }): Op[] => {
+      const out: Op[] = [];
+      ops.forEach((op, i) => {
+        if (op.name !== 'arc') return;
+        const next = ops.slice(i + 1).find((o) => o.name === 'stroke' || o.name === 'fill');
+        if (next?.name === 'stroke' && next.strokeStyle === THEME.danger && inside(op, rect)) {
+          out.push(op);
+        }
+      });
+      return out;
+    };
+
+    it('draws a ring in the danger color around the mine, in its own cell, with the mine inside', () => {
+      renderer.mount(rig.canvas);
+      renderer.render(lostView(1));
+      const square = cellRect(layout(), 1);
+      const rings = ringsIn(rig.ctx.ops, square);
+      expect(rings).toHaveLength(1);
+      const [cx, cy, radius] = rings[0]?.args as [number, number, number];
+      expect(cx).toBeCloseTo(square.x + square.size / 2);
+      expect(cy).toBeCloseTo(square.y + square.size / 2);
+      expect(radius).toBeGreaterThan(square.size * 0.34); // outside the spikes of the mine
+      expect(radius).toBeLessThan(square.size / 2);
+      // The mine is still there: its disc is drawn in the text color on the revealed color.
+      const disc = rig.ctx
+        .all('arc')
+        .filter((op) => inside(op, square) && op.fillStyle === THEME.text);
+      expect(disc.length).toBeGreaterThan(0);
+    });
+
+    it('draws no ring on the other mines, which stay plain mines', () => {
+      renderer.mount(rig.canvas);
+      renderer.render(lostView(1));
+      expect(ringsIn(rig.ctx.ops, cellRect(layout(), 0))).toHaveLength(0);
+      expect(ringsIn(rig.ctx.ops, cellRect(layout(), 2))).toHaveLength(0);
+      expect(rig.ctx.all('arc').filter((op) => inside(op, cellRect(layout(), 0)))).toHaveLength(1);
+    });
+
+    it('draws no ring at all when the view has no explodedMine', () => {
+      renderer.mount(rig.canvas);
+      renderer.render(lostView());
+      for (const i of [0, 1, 2])
+        expect(ringsIn(rig.ctx.ops, cellRect(layout(), i))).toHaveLength(0);
+    });
+
+    it('draws no ring and no mine when the view withholds the mines, even if it names one', () => {
+      renderer.mount(rig.canvas);
+      renderer.render(makeView(3, 1, [H, H, H], 'lost', undefined, 1));
+      expect(rig.ctx.all('arc')).toHaveLength(0);
+    });
+
+    it('redraws only that cell when the marker arrives on a board that already shows the mines', () => {
+      renderer.mount(rig.canvas);
+      renderer.render(lostView());
+      rig.ctx.reset();
+      renderer.render(lostView(1));
+      const square = cellRect(layout(), 1);
+      expect(rig.ctx.ops.length).toBeGreaterThan(0);
+      expect(rig.ctx.ops.every((op) => inside(op, square))).toBe(true);
+      expect(ringsIn(rig.ctx.ops, square)).toHaveLength(1);
+    });
+
+    it('keeps the cursor ring on top of the marker', () => {
+      renderer.mount(rig.canvas);
+      renderer.setCursor(1);
+      renderer.render(lostView(1));
+      const ops = rig.ctx.ops;
+      const lastRing = ops.findLastIndex(
+        (op) => op.name === 'stroke' && op.strokeStyle === THEME.danger,
+      );
+      const lastCursor = ops.findLastIndex(
+        (op) => op.name === 'fillRect' && op.fillStyle === THEME.accent,
+      );
+      expect(lastRing).toBeGreaterThan(-1);
+      expect(lastCursor).toBeGreaterThan(lastRing);
+    });
   });
 
   it('draws a remaining mine as a flag after a win', () => {

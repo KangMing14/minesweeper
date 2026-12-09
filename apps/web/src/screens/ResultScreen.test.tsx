@@ -174,3 +174,66 @@ describe('ResultScreen', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
   });
 });
+
+describe('ResultScreen: the exploded mine on the finished board (M4-T12, ADR-018)', () => {
+  const lostGame = (withMarker: boolean): FinishedGame => ({
+    ...game({ outcome: 'lost' }, 'lost'),
+    view: {
+      ...VIEW,
+      status: 'lost',
+      cells: Array.from({ length: 9 }, () => ({ state: 'hidden' }) as const),
+      revealedCount: 0,
+      exposedMines: [4],
+      ...(withMarker ? { explodedMine: 4 } : {}),
+    },
+  });
+  /** Danger-colored circles that are stroked: the ring of the marker. */
+  const rings = (ctx: ReturnType<typeof stubCanvasContext>): number =>
+    ctx.ops.filter((op, i) => {
+      if (op.name !== 'arc') return false;
+      const next = ctx.ops.slice(i + 1).find((o) => o.name === 'stroke' || o.name === 'fill');
+      return next?.name === 'stroke' && next.strokeStyle !== op.fillStyle && next.lineWidth >= 2;
+    }).length;
+
+  it('marks the mine that was hit with a ring, so the player can see which one it was', () => {
+    const ctx = stubCanvasContext();
+    render(
+      <ResultScreen
+        finished={lostGame(true)}
+        onNewGame={() => undefined}
+        onRetry={() => undefined}
+        onMenu={() => undefined}
+      />,
+    );
+    expect(rings(ctx)).toBe(1);
+  });
+
+  it('draws the mine without a ring when the view does not name one', () => {
+    const ctx = stubCanvasContext();
+    render(
+      <ResultScreen
+        finished={lostGame(false)}
+        onNewGame={() => undefined}
+        onRetry={() => undefined}
+        onMenu={() => undefined}
+      />,
+    );
+    expect(ctx.all('arc').length).toBeGreaterThan(0); // the mine itself is drawn
+    expect(rings(ctx)).toBe(0);
+  });
+
+  it('keeps the board name free of any position', () => {
+    stubCanvasContext();
+    render(
+      <ResultScreen
+        finished={lostGame(true)}
+        onNewGame={() => undefined}
+        onRetry={() => undefined}
+        onMenu={() => undefined}
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Finished board, 3 by 3. You hit a mine.' }),
+    ).toBeTruthy();
+  });
+});

@@ -10,7 +10,7 @@ Written in M3-T08 with the `accessibility-review` checklist (WCAG 2.1 AA), for t
 
 ### Summary
 
-**Open issues:** 13 for the solo client, and six more for the ghost race (G1 to G6, M4-T05; see the last section) | **Critical:** 0 | **Major:** 2 | **Minor:** 11 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
+**Open issues:** 13 for the solo client, six more for the ghost race (G1 to G6, M4-T05) and one for the exploded-mine marker (E1, M4-T12; see the last sections) | **Critical:** 0 | **Major:** 2 | **Minor:** 11 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
 
 Decided and done in M3-T08: the board is a named `application` (it was a focusable `img`); the keyboard ring shows on keyboard focus; cursor moves, reveals, flags and the end of a game go to a live region; a skip link exists; `R` and `Shift+R` work only inside the game region (developer decision of 2026-11-27, option A of the three that M3-T06 listed).
 
@@ -64,6 +64,7 @@ Computed by the existing tests, not seen in a browser.
 | Flag pole and mine on hidden and revealed cells | at least 4.5:1 (`glyphContrast.test.ts`) | 3:1 | ✅ |
 | Flag cloth and the wrong-flag cross | at least 3:1 (`glyphContrast.test.ts`) | 3:1 | ✅ |
 | Cursor ring (accent) on hidden and revealed cells | at least 3:1 (`glyphContrast.test.ts`) | 3:1 | ✅ |
+| Exploded-mine ring (danger) on the revealed cell; the mine inside it is the text color | at least 3:1 (`glyphContrast.test.ts`, M4-T12) | 3:1 | ✅ (not seen) |
 | Text, muted text, accent and danger on their surfaces | at least 4.5:1 (`tokens.test.ts`) | 4.5:1 | ✅ |
 | Skip link: surface text on the accent when focused | follows the accent/surface pair above | 4.5:1 | ✅ (not seen) |
 
@@ -101,7 +102,7 @@ NVDA (probably with Brave; the mode was not noticed), 2026-11-29 and 2026-11-30.
 
 ### Carried over from the earlier tasks
 
-The M3-T03 to M3-T07 notes in `DECISIONS.md` listed material for this file; where it ended up: the focusable `img` (closed, R1); the ring shown only after the first key (closed for keyboard focus, O5); cursor moves not announced (closed); the global `R` (closed, O1); the skip link target (closed); the board's accessible name without the outcome on the result screen (closed, P1); the exploded mine is not marked on the board (still open until it is built: decided in [ADR-018](adr/ADR-018-exploded-mine-marker.md), an optional `GameView.explodedMine` released like `exposedMines`, and built by M4-T12; the marker needs a shape or text cue besides color, and the live region still names no cell); the "Your records" table dash for a missing number (confirmed in M3-T11: NVDA skips it; now U3); the stuck message `role="alert"` (kept).
+The M3-T03 to M3-T07 notes in `DECISIONS.md` listed material for this file; where it ended up: the focusable `img` (closed, R1); the ring shown only after the first key (closed for keyboard focus, O5); cursor moves not announced (closed); the global `R` (closed, O1); the skip link target (closed); the board's accessible name without the outcome on the result screen (closed, P1); the exploded mine is not marked on the board (decided in [ADR-018](adr/ADR-018-exploded-mine-marker.md) and built in M4-T12: an optional `GameView.explodedMine`, drawn as a ring around the mine; the live region still names no cell; what is left is a manual look, E1 below); the "Your records" table dash for a missing number (confirmed in M3-T11: NVDA skips it; now U3); the stuck message `role="alert"` (kept).
 
 ### Results of M3-T11
 
@@ -127,3 +128,13 @@ Written in M4-T05, on paper and from jsdom and Playwright tests only: nobody has
 | G6 | At the end of a race the live region says the last command ("You cleared the board in 12.3 seconds.") and the result heading takes the focus and says who won, so a win is spoken twice, as in R2 for solo play. | 3.2.2, 4.1.3 | Minor | Decide with R2 after a screen reader pass. |
 
 Keyboard order of the race screen: heading (focus on mount), then, after the countdown, the board (it takes the focus), "Leave race". `R` and `Shift+R` are not heard (the screen is not inside the game region). On the result screen: the heading takes the focus, then "Race again", "Change difficulty"; the finished board is an image and not a tab stop.
+
+## Exploded-mine marker (M4-T12)
+
+The mine that ended a lost game is drawn as the usual mine inside a ring in the danger color ([ADR-018](adr/ADR-018-exploded-mine-marker.md); `GameView.explodedMine`, released like `exposedMines`). It is a shape cue, so the marker does not rely on color alone (WCAG 1.4.1), and the ring is checked at 3:1 against the revealed cell in every theme by `glyphContrast.test.ts` (WCAG 1.4.11). The live region is unchanged: `describeEvent` never sees the field, and a test says a loss still names no cell. The closed finding is the missing marker (M3-T03, M3 review M4, M4 review I3). One item is open, for a person in a real browser, because the sandbox has none:
+
+| # | Issue | WCAG | Severity | Recommendation |
+|---|-------|------|----------|----------------|
+| E1 | Whether the ring reads as "this is the mine you hit" next to the other mines, in the light and the dark theme, on the 9 by 9 and on the 30 by 16 board (a 16 pixel cell leaves a ring about 2 pixels wide). | 1.4.11 | Minor | Look at a lost board in both themes and at the smallest cell size; if the ring is lost at 16 pixels, thicken it or add a fill (`drawExplosionRing`). |
+
+The cursor ring cannot sit on the marker in the app today: a lost game leaves the play screen at once, and the finished board on the result screen has no cursor. The renderer still draws the cursor on top (a unit test pins it), so the two frames stay readable if that ever changes. A screen reader user is told that they hit a mine and gets no position, as before (R4). The result board's accessible name does not change (P1).

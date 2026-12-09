@@ -17,7 +17,7 @@ export interface BoardTheme {
   readonly revealed: string;
   /** Flag pole, mine (`--ms-color-text`). */
   readonly text: string;
-  /** Flag cloth, wrong-flag cross (`--ms-color-danger`). */
+  /** Flag cloth, wrong-flag cross, exploded-mine ring (`--ms-color-danger`). */
   readonly danger: string;
   /** The keyboard cursor ring (`--ms-color-accent`). */
   readonly accent: string;

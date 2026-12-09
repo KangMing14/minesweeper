@@ -44,6 +44,14 @@ describe.each(themes)('glyph colors in the %s theme', (_name, selector) => {
     expect(contrastRatio(color('danger'), color('cell-revealed'))).toBeGreaterThanOrEqual(3);
   });
 
+  it('keeps the exploded-mine ring visible as a graphic on the cell it is drawn on (3:1, M4-T12)', () => {
+    // The ring is the danger color on the revealed color; the mine inside it is the text color (4.5:1 above).
+    expect(contrastRatio(color('danger'), color('cell-revealed'))).toBeGreaterThanOrEqual(3);
+    // The ring and the cursor ring are told apart by shape (an inset square frame against a circle) and
+    // by color; the two colors differ as well.
+    expect(color('danger')).not.toBe(color('accent'));
+  });
+
   it('keeps the keyboard cursor ring visible as a graphic on both cells (3:1, M3-T04)', () => {
     expect(contrastRatio(color('accent'), color('cell-hidden'))).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(color('accent'), color('cell-revealed'))).toBeGreaterThanOrEqual(3);
