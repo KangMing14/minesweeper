@@ -264,6 +264,8 @@ function boardText(view: GameView): string {
  */
 class Reference {
   status: 'ready' | 'playing' | 'won' | 'lost' = 'ready';
+  /** The mine that ended the game (M4-T12), or null. */
+  exploded: number | null = null;
   readonly revealed: boolean[];
   readonly flagged: boolean[];
 
@@ -303,6 +305,7 @@ class Reference {
       events.push({ type: 'cellsRevealed', cells: opened.sort((a, b) => a[0] - b[0]) });
     if (mineIndex !== null) {
       this.status = 'lost';
+      this.exploded = mineIndex;
       events.push({ type: 'gameLost', t, mineIndex });
     } else if (this.revealedCount === safeCellCount(this.board.config)) {
       this.status = 'won';
@@ -367,6 +370,7 @@ describe('Game against a simple recursive reference (review I2)', () => {
               after.revealedCount,
               boardText(after),
               JSON.stringify(after.exposedMines ?? null),
+              JSON.stringify(after.explodedMine ?? null),
             ].join('|');
             const wanted = [
               JSON.stringify(expected),
@@ -374,6 +378,7 @@ describe('Game against a simple recursive reference (review I2)', () => {
               reference.revealedCount,
               reference.text(),
               JSON.stringify(finished ? mines : null),
+              JSON.stringify(reference.exploded),
             ].join('|');
             if (engine !== wanted) expect(engine).toBe(wanted); // fast-check shows the command and the shrunk case
           });

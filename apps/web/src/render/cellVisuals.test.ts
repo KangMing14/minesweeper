@@ -10,6 +10,7 @@ function makeView(
   status: GameStatus,
   cells: readonly CellView[],
   exposedMines?: readonly number[],
+  explodedMine?: number,
 ): GameView {
   const base = {
     width,
@@ -20,7 +21,8 @@ function makeView(
     flagCount: cells.filter((c) => c.state === 'flagged').length,
     minesRemaining: 0,
   };
-  return exposedMines === undefined ? base : { ...base, exposedMines };
+  const withMines = exposedMines === undefined ? base : { ...base, exposedMines };
+  return explodedMine === undefined ? withMines : { ...withMines, explodedMine };
 }
 
 const H: CellView = { state: 'hidden' };
@@ -102,7 +104,84 @@ describe('computeVisuals', () => {
     expect(view.status).toBe('lost');
     const visuals = computeVisuals(view);
     expect(visuals[safe]).toBe(VISUAL.WRONG_FLAG);
-    for (const m of view.exposedMines ?? []) expect(visuals[m]).toBe(VISUAL.MINE);
+    // The mine that was hit is the exploded one (M4-T12); every other mine is a plain mine.
+    expect(view.explodedMine).toBe(mine);
+    for (const m of view.exposedMines ?? []) {
+      expect(visuals[m]).toBe(m === mine ? VISUAL.EXPLODED_MINE : VISUAL.MINE);
+    }
     expect(view.exposedMines).toHaveLength(10);
+  });
+});
+
+describe('computeVisuals: the exploded mine (M4-T12, ADR-018)', () => {
+  // 0: hidden mine. 1: the mine that ended the game. 2: revealed 1. 3: wrong flag.
+  const cells = [H, H, R(1), F];
+
+  it('gives the exploded mine a code of its own, different from every other code', () => {
+    const codes = [
+      VISUAL.HIDDEN,
+      VISUAL.FLAG,
+      VISUAL.MINE,
+      VISUAL.WRONG_FLAG,
+      VISUAL.EXPLODED_MINE,
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(VISUAL.revealed),
+    ];
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('shows it after a loss, and the other mines as plain mines', () => {
+    const view = makeView(4, 1, 'lost', cells, [0, 1], 1);
+    expect([...computeVisuals(view)]).toEqual([
+      VISUAL.MINE,
+      VISUAL.EXPLODED_MINE,
+      VISUAL.revealed(1),
+      VISUAL.WRONG_FLAG,
+    ]);
+  });
+
+  it('draws every mine as a plain mine when the view has no explodedMine, as before', () => {
+    const view = makeView(4, 1, 'lost', cells, [0, 1]);
+    expect([...computeVisuals(view)]).toEqual([
+      VISUAL.MINE,
+      VISUAL.MINE,
+      VISUAL.revealed(1),
+      VISUAL.WRONG_FLAG,
+    ]);
+  });
+
+  it('draws nothing early: a view without exposedMines shows no marker, even if it names one', () => {
+    const view = makeView(4, 1, 'lost', cells, undefined, 1);
+    expect([...computeVisuals(view)]).toEqual([
+      VISUAL.HIDDEN,
+      VISUAL.HIDDEN,
+      VISUAL.revealed(1),
+      VISUAL.FLAG,
+    ]);
+  });
+
+  it('ignores a name that is not one of the listed mines, and a name on a game that was not lost', () => {
+    const notListed = makeView(4, 1, 'lost', cells, [0], 1);
+    expect(computeVisuals(notListed)[1]).toBe(VISUAL.HIDDEN);
+    const won = makeView(4, 1, 'won', cells, [0, 1], 1);
+    expect(computeVisuals(won)[1]).toBe(VISUAL.FLAG);
+  });
+
+  it('marks the mine of a real lost game, and only that one', () => {
+    const game = createGame({ width: 9, height: 9, mineCount: 10 }, 5, new SeededBoardGenerator());
+    let hit = -1;
+    for (let i = 0; i < 81 && game.view().status !== 'lost'; i += 1) {
+      const lost = game
+        .apply({ type: 'reveal', index: i, t: i })
+        .find((e) => e.type === 'gameLost');
+      if (lost?.type === 'gameLost') hit = lost.mineIndex;
+    }
+    const view = game.view();
+    const visuals = computeVisuals(view);
+    expect(view.explodedMine).toBe(hit);
+    expect(visuals[hit]).toBe(VISUAL.EXPLODED_MINE);
+    expect([...visuals].filter((code) => code === VISUAL.EXPLODED_MINE)).toHaveLength(1);
+    for (const mine of view.exposedMines ?? []) {
+      if (mine !== hit) expect(visuals[mine]).toBe(VISUAL.MINE);
+    }
   });
 });

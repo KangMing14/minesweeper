@@ -21,6 +21,8 @@ export const VISUAL = {
   MINE: 11,
   /** A flag on a cell that has no mine, shown after a loss. */
   WRONG_FLAG: 12,
+  /** The mine that ended a lost game, shown with a ring around it (M4-T12, ADR-018). */
+  EXPLODED_MINE: 13,
   /** The code for an open cell that shows `value` (0 to 8) as its number. */
   revealed: (value: number): number => 2 + value,
 } as const;
@@ -32,8 +34,10 @@ export const VISUAL = {
  * During play the view says nothing about mines, so a flag is a flag and a closed cell is closed. When the
  * view carries `exposedMines` (a finished game, and only when the caller was allowed to have them; in a race
  * the server withholds them until the match is final), a closed mine shows as a mine after a loss and as a
- * flag after a win, a flag on a mine stays a flag, and a flag on a safe cell is wrong. A view without
- * `exposedMines` is drawn as it is, so the renderer never needs to know which game mode it is in.
+ * flag after a win, a flag on a mine stays a flag, and a flag on a safe cell is wrong. The mine named by
+ * `explodedMine` (a lost game only, and only when `exposedMines` lists it) gets its own code. A view without
+ * `exposedMines` is drawn as it is, with no marker either, so the renderer never needs to know which game
+ * mode it is in.
  *
  * @param view - The view to read.
  * @param out - An array to fill instead of a new one; it must hold at least `width * height` entries.
@@ -62,10 +66,16 @@ export function computeVisuals(view: GameView, out?: Uint8Array): Uint8Array {
     if (mine >= 0 && mine < count) mines[mine] = 1;
   }
   const won = view.status === 'won';
+  const exploded =
+    finished && view.status === 'lost' && view.explodedMine !== undefined ? view.explodedMine : -1;
   for (let i = 0; i < count; i += 1) {
     const cell = view.cells[i];
     if (cell === undefined || cell.state === 'hidden') {
-      visuals[i] = finished && mines[i] === 1 ? (won ? VISUAL.FLAG : VISUAL.MINE) : VISUAL.HIDDEN;
+      if (finished && mines[i] === 1) {
+        visuals[i] = won ? VISUAL.FLAG : i === exploded ? VISUAL.EXPLODED_MINE : VISUAL.MINE;
+      } else {
+        visuals[i] = VISUAL.HIDDEN;
+      }
     } else if (cell.state === 'flagged') {
       visuals[i] = finished && mines[i] !== 1 ? VISUAL.WRONG_FLAG : VISUAL.FLAG;
     } else {

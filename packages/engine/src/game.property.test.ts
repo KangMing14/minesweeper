@@ -140,6 +140,26 @@ describe('Game: properties of random play', () => {
     );
   });
 
+  it('marks the exploded mine exactly when lost: the gameLost mineIndex, hidden, and one of exposedMines (M4-T12)', () => {
+    fc.assert(
+      fc.property(playArbitrary, ({ board, commands }) => {
+        const { game, log } = play(board, commands);
+        const view = game.view();
+        if (view.status !== 'lost') {
+          expect('explodedMine' in view).toBe(false);
+          return;
+        }
+        const lost = log.flat().filter((event) => event.type === 'gameLost');
+        expect(lost).toHaveLength(1);
+        const mine = lost[0]?.type === 'gameLost' ? lost[0].mineIndex : -1;
+        expect(view.explodedMine).toBe(mine);
+        expect(view.exposedMines).toContain(mine);
+        expect(view.cells[mine]?.state).toBe('hidden');
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
   it('is won exactly when every safe cell is revealed, and then announces one gameWon, last', () => {
     fc.assert(
       fc.property(playArbitrary, ({ board, commands }) => {

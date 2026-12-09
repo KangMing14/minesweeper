@@ -77,6 +77,14 @@ describe('describeEvent', () => {
     );
   });
 
+  it('still names no cell for a loss now that a view can say which mine was hit (M4-T12, ADR-018)', () => {
+    // `describeEvent` takes an event and the board width; it never sees a view, so it cannot read `explodedMine`.
+    const text = describeEvent({ type: 'gameLost', t: 5_000, mineIndex: 37 }, 9);
+    expect(text).toBe('You hit a mine. Game over.');
+    expect(text).not.toMatch(/row|column|\d/i);
+    expect(describeEvent.length).toBe(2);
+  });
+
   it('announces a loss and never says where the mine was (D-14)', () => {
     const text = describeEvent({ type: 'gameLost', t: 5_000, mineIndex: 37 }, 9);
     expect(text).toBe('You hit a mine. Game over.');

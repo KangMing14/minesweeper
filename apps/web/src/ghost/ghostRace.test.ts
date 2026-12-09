@@ -48,6 +48,29 @@ describe('stripLayout', () => {
   });
 });
 
+describe('stripLayout and the exploded mine (M4-T12, ADR-018)', () => {
+  it('a stored ghost is a win, so its finished view has no explodedMine, with or without stripLayout', () => {
+    const finished = new GhostPlayer(winLog()).advanceTo(Infinity);
+    expect(finished.status).toBe('won');
+    expect('explodedMine' in finished).toBe(false);
+    expect('explodedMine' in stripLayout(finished)).toBe(false);
+  });
+
+  it('a view that has neither field is given back as it is', () => {
+    const view = new GhostPlayer(winLog()).advanceTo(0);
+    expect('explodedMine' in view).toBe(false);
+    expect(stripLayout(view)).toBe(view);
+  });
+
+  it('only a lost game has the field, which is why the ghost store keeps wins only (the limit of ADR-018)', () => {
+    // If a lost run ever became a ghost, `stripLayout` would have to remove `explodedMine` as well.
+    const lost = new GhostPlayer(lossLog()).advanceTo(Infinity);
+    expect(lost.status).toBe('lost');
+    expect(lost.explodedMine).toBeDefined();
+    expect(lost.exposedMines).toContain(lost.explodedMine);
+  });
+});
+
 describe('results for decide', () => {
   const mode = new RaceMode('beginner');
 
