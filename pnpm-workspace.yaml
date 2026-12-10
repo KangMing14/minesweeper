@@ -7,3 +7,9 @@ packages:
 # Make `engines` in package.json binding: installing on a Node older than 24.15.0 fails
 # (ERR_PNPM_UNSUPPORTED_ENGINE) instead of passing silently. (`engine-strict` in .npmrc is ignored by pnpm 12.)
 engineStrict: true
+
+# Security override (M4 close-out, DECISIONS.md "Dependency advisories"): eslint tooling pulled cross-spawn 7.0.6,
+# which has three advisories (one critical, two high; first patched version 7.1.1). Remove when eslint and
+# typescript-eslint depend on a patched cross-spawn themselves.
+overrides:
+  cross-spawn: 7.1.1
