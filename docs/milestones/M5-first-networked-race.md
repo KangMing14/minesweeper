@@ -17,7 +17,8 @@
 
 **Message vocabulary fixed for this milestone** (field names are canonical):
 - Client to server: `hello { protocol: number; resumeToken?: string }`, `create { modeId: ModeId; preset: string }`, `join { code: string }`, `ready {}`, `cmd { seq: number; action: PlayerAction }`.
-- Server to client: `welcome { playerId: string; resumeToken: string; serverTimeMs: number }`, `lobby { code: string; players: { id: string; ready: boolean }[] }`, `countdown { startsAtServerMs: number }`, `started { config: BoardConfig; startedAtServerMs: number; view: GameView }`, `delta { ackSeq: number; events: GameEvent[]; tMs: number }`, `opponentProgress { revealed: number }`, `result { outcome: MatchOutcome; results: PlayerResult[] }`, `error { code: string; message: string }`.
+- Server to client: `welcome { playerId: string; resumeToken: string; serverTimeMs: number }`, `lobby { code: string; players: { id: string; ready: boolean }[] }`, `countdown { startsAtServerMs: number }`, `started { config: BoardConfig; startedAtServerMs: number; view: LiveGameView }`, `delta { ackSeq: number; events: DeltaEvent[]; tMs: number }`, `opponentProgress { revealed: number }`, `result { outcome: MatchOutcome; results: PlayerResult[]; view: FinishedGameView }`, `error { code: string; message: string }`.
+- **Changed in M5-T01 (developer decision of 2026-12-11, option A).** `result` has a required `view`, the recipient's own final view, the one frame that may carry `exposedMines` and `explodedMine` (ADR-017, ADR-018). `LiveGameView` is `GameView` without those two fields; `DeltaEvent` is `GameEvent` with `GameLost.mineIndex` removed. Both are types of `@minesweeper/protocol`, built from the engine's types.
 - All encoded as JSON text frames via `encodeMessage`/`decodeMessage`; maximum frame size 4 KB for client messages.
 
 ---

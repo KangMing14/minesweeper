@@ -164,6 +164,18 @@ export const eslintCases = [
     expect: { clean: true },
   },
   {
+    name: 'protocol importing an engine value is rejected (types only)',
+    fixture: 'protocol-imports-engine-value',
+    virtualPath: 'packages/protocol/src/x.ts',
+    expect: { errors: ['@typescript-eslint/no-restricted-imports'] },
+  },
+  {
+    name: 'protocol tests may import engine values',
+    fixture: 'protocol-test-imports-engine-value',
+    virtualPath: 'packages/protocol/src/x.test.ts',
+    expect: { clean: true },
+  },
+  {
     name: 'protocol importing server is rejected',
     fixture: 'protocol-imports-server',
     virtualPath: 'packages/protocol/src/x.ts',

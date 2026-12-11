@@ -1,0 +1,10 @@
+import { PRESETS } from '@minesweeper/engine';
+
+/**
+ * The presets, re-exported by mistake as a value.
+ * @example
+ * ```ts
+ * presets;
+ * ```
+ */
+export const presets = PRESETS;

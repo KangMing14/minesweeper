@@ -1,0 +1,41 @@
+# Public API of @minesweeper/protocol, rendered from src/index.ts by api-surface.test.ts.
+# Only the names below are public. To accept an intended change: pnpm exec vitest run --project protocol -u
+
+type ClientMessage = { type: "hello"; protocol: number; resumeToken?: string | undefined; } | { type: "create"; modeId: "race" | "time-attack"; preset: string; } | { type: "join"; code: string; } | { type: "ready"; } | { type: "cmd"; seq: number; action: { type: "reveal" | "flag" | "chord"; index: number; }; }
+
+schema ClientMessageSchema produces { type: "hello"; protocol: number; resumeToken?: string | undefined; } | { type: "create"; modeId: "race" | "time-attack"; preset: string; } | { type: "join"; code: string; } | { type: "ready"; } | { type: "cmd"; seq: number; action: { type: "reveal" | "flag" | "chord"; index: number; }; }
+
+type DeltaEvent = CellsRevealed | FlagToggled | GameWon | Omit<GameLost, "mineIndex">
+
+schema DeltaEventSchema produces DeltaEvent
+
+type FinishedGameView = GameView
+
+schema FinishedGameViewSchema produces GameView
+
+type LiveGameView = { readonly width: number; readonly height: number; readonly status: GameStatus; readonly cells: readonly CellView[]; readonly revealedCount: number; readonly flagCount: number; readonly minesRemaining: number; }
+
+schema LiveGameViewSchema produces LiveGameView
+
+const MAX_CLIENT_FRAME_BYTES: 4096
+
+const MAX_SERVER_FRAME_BYTES: 1048576
+
+const PROTOCOL_VERSION: 1
+
+class ProtocolError extends Error
+  new (code: ProtocolErrorCode, reason: string): ProtocolError
+  readonly code: ProtocolErrorCode
+  readonly reason: string
+
+type ProtocolErrorCode = "invalid-json" | "oversize" | "unknown-type" | "schema"
+
+schema ReplayLogSchema produces { version: 1; config: { width: number; height: number; mineCount: number; }; seed: number; commands: { type: "reveal" | "flag" | "chord"; index: number; t: number; }[]; }
+
+type ServerMessage = { type: "started"; config: { width: number; height: number; mineCount: number; }; startedAtServerMs: number; view: LiveGameView; } | { type: "result"; outcome: { winnerIndex: 0 | 1 | null; reason: "faster" | "opponent-dnf" | "progress" | "tie" | "forfeit"; }; results: { outcome: "forfeit" | "won" | "lost"; timeMs: number | null; safeCellsRevealed: number; threeBV: number; }[]; view: GameView; } | { type: "welcome"; playerId: string; resumeToken: string; serverTimeMs: number; } | { type: "lobby"; code: string; players: { id: string; ready: boolean; }[]; } | { type: "countdown"; startsAtServerMs: number; } | { type: "delta"; ackSeq: number; events: DeltaEvent[]; tMs: number; } | { type: "opponentProgress"; revealed: number; } | { type: "error"; code: string; message: string; }
+
+schema ServerMessageSchema produces { type: "started"; config: { width: number; height: number; mineCount: number; }; startedAtServerMs: number; view: LiveGameView; } | { type: "result"; outcome: { winnerIndex: 0 | 1 | null; reason: "faster" | "opponent-dnf" | "progress" | "tie" | "forfeit"; }; results: { outcome: "forfeit" | "won" | "lost"; timeMs: number | null; safeCellsRevealed: number; threeBV: number; }[]; view: GameView; } | { type: "welcome"; playerId: string; resumeToken: string; serverTimeMs: number; } | { type: "lobby"; code: string; players: { id: string; ready: boolean; }[]; } | { type: "countdown"; startsAtServerMs: number; } | { type: "delta"; ackSeq: number; events: DeltaEvent[]; tMs: number; } | { type: "opponentProgress"; revealed: number; } | { type: "error"; code: string; message: string; }
+
+function decodeMessage<S extends z.ZodType>(raw: string, schema: S, maxBytes?: number): z.output<S> | ProtocolError
+
+function encodeMessage(message: ClientMessage | ServerMessage): string
