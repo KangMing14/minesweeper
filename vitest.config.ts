@@ -76,13 +76,20 @@ export default defineConfig({
       // API-surface test of each package (engine: M1-T07), which is a better check than a coverage number.
       exclude: ['**/*.{test,spec}.{ts,tsx}', '**/*.d.ts', '**/dist/**', '**/src/index.ts'],
       // Thresholds, set by M1-T07 as the M1 acceptance asks (high branch coverage of the engine). They apply
-      // to `packages/engine` and, since M3-T13, `apps/web`: `protocol` and `server` have no real code yet, so add
-      // an entry for each when it does. Why these numbers: every engine file was at 100% when they were set,
+      // to `packages/engine`, since M3-T13 `apps/web` and, since M5-T01, `packages/protocol`: `server` has no
+      // real code yet, so add an entry for it when it does. Why these numbers: every engine file was at 100% when they were set,
       // so 90% branches and 95% for the rest leave room for a defensive branch or two but fail a task that
       // ships logic without a test.
       // Changing a number is a deliberate edit of this file, explained in the pull request.
       thresholds: {
         'packages/engine/src/**/*.ts': {
+          statements: 95,
+          branches: 90,
+          functions: 95,
+          lines: 95,
+        },
+        // M5-T01. Same numbers as the engine; the protocol is all logic that a wire message passes through.
+        'packages/protocol/src/**/*.ts': {
           statements: 95,
           branches: 90,
           functions: 95,

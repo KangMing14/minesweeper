@@ -16,6 +16,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@minesweeper/engine": "workspace:*"
+    "@minesweeper/engine": "workspace:*",
+    "zod": "4.6.7"
   }
 }

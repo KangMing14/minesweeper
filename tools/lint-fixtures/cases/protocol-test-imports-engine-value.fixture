@@ -1,0 +1,4 @@
+import { PRESETS } from '@minesweeper/engine';
+
+const presets = PRESETS;
+void presets;

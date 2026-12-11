@@ -124,7 +124,11 @@ export default defineConfig([
   },
   {
     // Tests rarely export anything, and an example on a test helper is noise.
-    files: ['packages/engine/**/*.test.ts', 'packages/protocol/**/*.test.ts'],
+    files: [
+      'packages/engine/**/*.test.ts',
+      'packages/protocol/**/*.test.ts',
+      'packages/protocol/test/**/*.ts',
+    ],
     rules: { 'jsdoc/require-example': 'off', 'jsdoc/require-description': 'off' },
   },
   {
@@ -179,6 +183,30 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    // M5-T01: protocol imports engine TYPES only (ADR-001, spec 4.1). The rule above lets any engine import
+    // through; this one allows only `import type`. Its test files may import engine values to check the
+    // schemas against the real engine, so they are exempt.
+    files: ['packages/protocol/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [`${PACKAGE_PREFIX}engine`, `${PACKAGE_PREFIX}engine/*`],
+              allowTypeImports: true,
+              message: 'protocol imports engine types only: use `import type` (ADR-001, spec 4.1).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/protocol/**/*.test.ts', 'packages/protocol/test/**/*.ts'],
+    rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
   {
     files: ['apps/server/**/*.ts'],
