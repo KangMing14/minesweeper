@@ -128,8 +128,8 @@ File: `docs/milestones/M5-first-networked-race.md`. Tag when finished: `m5-compl
 
 | Task   | Title                                       | Status      | PR  | Commit | Done on |
 | ------ | ------------------------------------------- | ----------- | --- | ------ | ------- |
-| M5-T01 | Protocol package                            | Done        |     |        |         |
-| M5-T02 | Transport abstraction                       | Not started |     |        |         |
+| M5-T01 | Protocol package                            | Done        |#56|fd544ce|2026-12-11|
+| M5-T02 | Transport abstraction                       | Done        |     |        |         |
 | M5-T03 | Server skeleton                             | Not started |     |        |         |
 | M5-T04 | `Match` state machine and `MatchManager`    | Not started |     |        |         |
 | M5-T05 | Authoritative command handling              | Not started |     |        |         |
