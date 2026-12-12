@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@minesweeper/engine": "workspace:*",
-    "@minesweeper/protocol": "workspace:*"
+    "@minesweeper/protocol": "workspace:*",
+    "ws": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.2",
+    "@types/ws": "8.18.2"
   }
 }

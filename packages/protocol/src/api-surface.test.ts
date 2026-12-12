@@ -150,6 +150,14 @@ function describeExport(checker: ts.TypeChecker, exported: ts.Symbol): ExportedN
     const constructorType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
     const constructors = checker
       .getSignaturesOfType(constructorType, ts.SignatureKind.Construct)
+      // A private or protected constructor is not how a consumer makes the class (M5-T02: `InMemoryTransport`
+      // is made by `pair()`), so it is not listed. Making it public later adds a line and shows in review.
+      .filter((signature) => {
+        const flags = signature.declaration
+          ? ts.getCombinedModifierFlags(signature.declaration)
+          : 0;
+        return !(flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected));
+      })
       .map(
         (signature) =>
           `  ${checker.signatureToString(signature, declaration, FORMAT, ts.SignatureKind.Construct)}`,

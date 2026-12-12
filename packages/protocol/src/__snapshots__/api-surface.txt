@@ -13,6 +13,14 @@ type FinishedGameView = GameView
 
 schema FinishedGameViewSchema produces GameView
 
+class InMemoryTransport
+  static pair(options?: { readonly delivery?: "sync" | "microtask"; }): [InMemoryTransport, InMemoryTransport]
+  close(code?: number): void
+  onClose(handler: (code: number) => void): void
+  onMessage(handler: (message: string) => void): void
+  readonly isOpen: boolean
+  send(message: string): void
+
 type LiveGameView = { readonly width: number; readonly height: number; readonly status: GameStatus; readonly cells: readonly CellView[]; readonly revealedCount: number; readonly flagCount: number; readonly minesRemaining: number; }
 
 schema LiveGameViewSchema produces LiveGameView
@@ -35,6 +43,13 @@ schema ReplayLogSchema produces { version: 1; config: { width: number; height: n
 type ServerMessage = { type: "started"; config: { width: number; height: number; mineCount: number; }; startedAtServerMs: number; view: LiveGameView; } | { type: "result"; outcome: { winnerIndex: 0 | 1 | null; reason: "faster" | "opponent-dnf" | "progress" | "tie" | "forfeit"; }; results: { outcome: "forfeit" | "won" | "lost"; timeMs: number | null; safeCellsRevealed: number; threeBV: number; }[]; view: GameView; } | { type: "welcome"; playerId: string; resumeToken: string; serverTimeMs: number; } | { type: "lobby"; code: string; players: { id: string; ready: boolean; }[]; } | { type: "countdown"; startsAtServerMs: number; } | { type: "delta"; ackSeq: number; events: DeltaEvent[]; tMs: number; } | { type: "opponentProgress"; revealed: number; } | { type: "error"; code: string; message: string; }
 
 schema ServerMessageSchema produces { type: "started"; config: { width: number; height: number; mineCount: number; }; startedAtServerMs: number; view: LiveGameView; } | { type: "result"; outcome: { winnerIndex: 0 | 1 | null; reason: "faster" | "opponent-dnf" | "progress" | "tie" | "forfeit"; }; results: { outcome: "forfeit" | "won" | "lost"; timeMs: number | null; safeCellsRevealed: number; threeBV: number; }[]; view: GameView; } | { type: "welcome"; playerId: string; resumeToken: string; serverTimeMs: number; } | { type: "lobby"; code: string; players: { id: string; ready: boolean; }[]; } | { type: "countdown"; startsAtServerMs: number; } | { type: "delta"; ackSeq: number; events: DeltaEvent[]; tMs: number; } | { type: "opponentProgress"; revealed: number; } | { type: "error"; code: string; message: string; }
+
+interface Transport
+  close(code?: number): void
+  onClose(handler: (code: number) => void): void
+  onMessage(handler: (message: string) => void): void
+  readonly isOpen: boolean
+  send(message: string): void
 
 function decodeMessage<S extends z.ZodType>(raw: string, schema: S, maxBytes?: number): z.output<S> | ProtocolError
 

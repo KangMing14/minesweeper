@@ -46,6 +46,7 @@
 - **Acceptance criteria:** tests pass.
 - **Relevant skills:** baseline.
 - **Documentation updates:** TSDoc; `ARCHITECTURE.md` (Adapter use).
+- **Done in M5-T02 (choices and what later tasks rely on).** Sending after close is ignored, never thrown; one handler per event (a second call replaces the first; frames and a close that come before a handler are kept for it); `close` ends both ends and `onClose` gets the code once; `InMemoryTransport.pair({ delivery })` is `'sync'` by default or `'microtask'`; `WebSocketTransport.connect(url)` resolves with an open transport; `ServerSocket` must be created in the same tick as the `ws` `connection` event. `ws` 8.23.1 and `@types/ws` 8.18.2 are already installed (developer decision of 2026-12-12), so M5-T03 does not add them. Details: `ARCHITECTURE.md`, "Transport", and `DECISIONS.md`, "Transport abstraction (M5-T02)".
 
 ### M5-T03 Server skeleton
 
