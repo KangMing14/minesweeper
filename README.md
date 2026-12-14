@@ -26,6 +26,7 @@ On Windows, if pnpm fails to start after `npm i -g pnpm`, see the Windows note i
 | `pnpm lint` / `pnpm format:check` | ESLint (TSDoc, boundaries, engine purity) / Prettier |
 | `pnpm build` | `tsc -b`, the same build `typecheck` starts with |
 | `pnpm --filter web dev` / `pnpm --filter web build` | The browser client: Vite dev server at `http://localhost:5173` / type check and production build into `apps/web/dist/` (CI runs the build) |
+| `pnpm --filter server dev` / `pnpm --filter server start` | The game server (M5-T03): `dev` builds with `tsc -b` and starts it, `start` only starts the last build. It listens on `127.0.0.1:3000` (`GET /health`, WebSocket at `/ws`); settings are in `.env.example` |
 | `pnpm format` | Prettier, writing changes |
 | `pnpm check:todos` | Fails on any TODO, FIXME, XXX or HACK that does not name a task (code, workflow and shell files) |
 | `pnpm check:links` | Fails on a broken relative link or anchor in any Markdown file |

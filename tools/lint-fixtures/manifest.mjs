@@ -80,16 +80,16 @@ export const eslintCases = [
     expect: { errors: ['jsdoc/require-jsdoc'], count: 6 },
   },
   {
-    name: 'undocumented export in apps/web is only a warning',
+    name: 'undocumented export in apps/web is an error (since M5-T03)',
     fixture: 'app-undocumented-export',
     virtualPath: 'apps/web/src/x.ts',
-    expect: { warnings: ['jsdoc/require-jsdoc'], noErrors: true },
+    expect: { errors: ['jsdoc/require-jsdoc'] },
   },
   {
-    name: 'undocumented export in apps/server is only a warning',
+    name: 'undocumented export in apps/server is an error (since M5-T03)',
     fixture: 'app-undocumented-export',
     virtualPath: 'apps/server/src/x.ts',
-    expect: { warnings: ['jsdoc/require-jsdoc'], noErrors: true },
+    expect: { errors: ['jsdoc/require-jsdoc'] },
   },
   {
     name: 'engine importing protocol is rejected',
