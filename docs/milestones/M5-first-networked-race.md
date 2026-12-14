@@ -59,6 +59,7 @@
 - **Acceptance criteria:** `pnpm --filter server dev` starts; tests pass; lint at `error` for apps.
 - **Relevant skills:** baseline.
 - **Documentation updates:** `DEVELOPMENT_GUIDE.md` (running the server); `README.md`; `.env.example`.
+- **Done in M5-T03 (choices and what later tasks rely on).** `createApp({ config, onConnection })` in `apps/server/src/app.ts` is the seam: M5-T04 passes a handler `(transport, context) => void` that runs in the same tick as the socket's `connection` event, and may set `onMessage` and `onClose` at once; the server's own bookkeeping uses the raw socket, so the `Transport`'s one close handler is the match code's. Without a handler the skeleton drops frames (size logged only). `loadConfig` reads `PORT` (3000), `HOST` (`127.0.0.1`), `ALLOWED_ORIGINS` (the local Vite origins) and `LOG_LEVEL` (`info`); a request with no `Origin` header is allowed; `/ws` answers 503, 404 and 403 before the upgrade; frames over `MAX_CLIENT_FRAME_BYTES` close the connection with 1009; a handler that throws gets 1011; shutdown closes with 1001 after refusing new upgrades. `pnpm --filter server dev` builds and runs `dist/main.js` (no watch mode). For the LAN test (M5-T08): `HOST=0.0.0.0` and the web client's address in `ALLOWED_ORIGINS`. `fastify` 5.12.8, `pino` 10.4.0 and `zod` 4.6.7 are installed in `apps/server`, and `jsdoc/require-jsdoc` is an error in `apps/*`. Details: `ARCHITECTURE.md`, "Server skeleton", and `DECISIONS.md`, "Server skeleton (M5-T03)".
 
 ### M5-T04 `Match` state machine and `MatchManager`
 

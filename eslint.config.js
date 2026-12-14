@@ -113,7 +113,8 @@ export default defineConfig([
     },
   },
 
-  // Documentation: errors in the packages that form the public contract, warnings in the apps.
+  // Documentation: errors everywhere. The packages that form the public contract also need @example; the apps
+  // were warnings until M5-T03 (spec 7.2).
   {
     files: ['packages/engine/**/*.ts', 'packages/protocol/**/*.ts'],
     rules: {
@@ -134,8 +135,7 @@ export default defineConfig([
   {
     files: ['apps/*/**/*.ts', 'apps/*/**/*.tsx'],
     rules: {
-      // TODO(M5-T03): change this to 'error' (spec 7.2: warning until M5, error afterwards).
-      'jsdoc/require-jsdoc': ['warn', requireJsdocOptions],
+      'jsdoc/require-jsdoc': ['error', requireJsdocOptions],
     },
   },
 
