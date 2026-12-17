@@ -131,8 +131,8 @@ File: `docs/milestones/M5-first-networked-race.md`. Tag when finished: `m5-compl
 | M5-T01 | Protocol package                            | Done        |#56|fd544ce|2026-12-11|
 | M5-T02 | Transport abstraction                       | Done        |#57|5c141e9|2026-12-12|
 | M5-T03 | Server skeleton                             | Done        |#58|f1947e1|2026-12-14|
-| M5-T04 | `Match` state machine and `MatchManager`    | Done        |     |        |         |
-| M5-T05 | Authoritative command handling              | Not started |     |        |         |
+| M5-T04 | `Match` state machine and `MatchManager`    | Done        |#59|b794d35|2026-12-15|
+| M5-T05 | Authoritative command handling            | Done        |     |        |         |
 | M5-T06 | `RemoteSession` and `ViewMirror`            | Not started |     |        |         |
 | M5-T07 | Lobby UI                                    | Not started |     |        |         |
 | M5-T08 | LAN end-to-end test and latency measurement | Not started |     |        |         |

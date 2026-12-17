@@ -1,5 +1,9 @@
 import { pathToFileURL } from 'node:url';
 import { createApp, type AppOptions, type ServerApp } from './app.js';
+import { SystemClock, systemTimers } from './match/clock.js';
+import { createConnectionHandler } from './match/connection-handler.js';
+import { MatchManager } from './match/match-manager.js';
+import { systemRng } from './match/system-rng.js';
 import { ConfigError, isWildcardHost, loadConfig, type ServerConfig } from './config.js';
 
 /** The parts of `process` that `main` uses, so a test can give it a stand-in. */
@@ -70,13 +74,20 @@ export async function main(
     return undefined;
   }
 
-  const app = createApp({ config, ...options });
+  const clock = new SystemClock();
+  const manager = new MatchManager({ clock, timers: systemTimers, rng: systemRng });
+  const app = createApp({
+    config,
+    onConnection: createConnectionHandler({ manager, clock }),
+    ...options,
+  });
   try {
     await app.listen();
   } catch (error) {
     proc.stderr.write(`${describeListenError(error, config)}\n`);
     proc.exitCode = 1;
     await app.close();
+    manager.dispose();
     return undefined;
   }
   if (isWildcardHost(config.host)) {
@@ -92,12 +103,17 @@ export async function main(
       return;
     }
     stopping = true;
-    app.close().catch((error: unknown) => {
-      proc.stderr.write(
-        `Shutdown failed: ${error instanceof Error ? error.message : String(error)}\n`,
-      );
-      proc.exitCode = 1;
-    });
+    app
+      .close()
+      .then(() => {
+        manager.dispose();
+      })
+      .catch((error: unknown) => {
+        proc.stderr.write(
+          `Shutdown failed: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        proc.exitCode = 1;
+      });
   };
   proc.on('SIGINT', stop);
   proc.on('SIGTERM', stop);
