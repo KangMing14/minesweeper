@@ -86,6 +86,8 @@
 - **Relevant skills:** baseline; `/code-review`; `/systematic-debugging`.
 - **Documentation updates:** `ARCHITECTURE.md` (authoritative flow), spec cross-reference, TSDoc.
 
+- **Done in M5-T05 (choices and what later tasks rely on).** The connection layer was built here too (developer decision of 2026-12-16): `apps/server/src/match/connection-handler.ts` (`createConnectionHandler`, wired in `main.ts`), `command-handler.ts` (`handleCommand`), `room.ts` (`MatchRoom`, `Seat`, `Peer`), `client-errors.ts` and `system-rng.ts`, with tests and `apps/server/test/raceKit.ts`. `seq` starts at 1 (`ackSeq: 0` means nothing yet); a duplicate is re-acknowledged with the latest `ackSeq` and no events; a gap or `seq` 0 is `bad-sequence`; a rejected command does not use up its number; the step is one command. The actor's `delta` always comes before the `result`; the opponent only ever gets `opponentProgress { revealed }`, and only when it changed. The layout, `explodedMine` and the `threeBV` numbers leave only in `result` (D-14), validated by `encodeMessage` before every send. `welcome` issues a resume token that is ignored until M6-T02; a dropped connection keeps its seat and nothing forfeits (M6). `result.results` and `outcome.winnerIndex` use join order, which is the order of `lobby.players`. The notes for M5-T06 and M5-T07 are in `DECISIONS.md`, "Authoritative command handling (M5-T05)".
+
 ### M5-T06 `RemoteSession` and `ViewMirror`
 
 - **Objective:** the client side of the same `GameSession` interface.
