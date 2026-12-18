@@ -99,6 +99,7 @@
 - **Acceptance criteria:** tests pass; no UI file imports `RemoteSession` directly (only through `GameSession`).
 - **Relevant skills:** baseline.
 - **Documentation updates:** `ARCHITECTURE.md` (session adapters); TSDoc.
+- **Done in M5-T06 (choices and what later tasks rely on).** `apps/web/src/session/RemoteSession.ts`, `ViewMirror.ts`, tests, and the kit `apps/web/test/remoteKit.ts`. Developer decisions of 2026-12-17: `GameSession.subscribe` takes `GameEvent | DeltaEvent` (a server's `gameLost` has no `mineIndex`); `replayLog()` is always `undefined` for a remote game (the seed is never sent, D-14); the end-of-match signal and the lobby hand-off are class-only members of `RemoteSession` (`onMatchEnd`, `matchResult()`, `onServerMessage`, `onError`, `opponentRevealed()`), not interface members. `RemoteSession` owns the transport's one message handler from `start()`: the lobby must **not** set a handler, it sends `hello`, `create`, `join` and `ready` with `transport.send(encodeMessage(...))` and watches `welcome`, `lobby`, `countdown` and `error` through `onServerMessage`. `view()` throws before `started`. `result()` is a `GameResult` only after the `result` frame and only for a player whose own game was won or lost; a player cut off by the other's win has no `GameResult`, a `'playing'` view with the layout, and `matchResult()` (`you` is the position in `results` and `winnerIndex`). **The `result` frame is not a game event**, so the M3 `PlayScreen` never reports a finish for a remote game; the race screen of M5-T07 must use `onMatchEnd`. Details: `ARCHITECTURE.md`, "Remote session"; `DECISIONS.md`, "Remote session (M5-T06)".
 
 ### M5-T07 Lobby UI
 
@@ -107,6 +108,7 @@
 - **Prerequisites:** M5-T06.
 - **Implementation guidance:** screens: "Create match", "Join match" (code input), lobby (players and ready state, copyable code), countdown overlay driven by `countdown.startsAtServerMs`, race screen reusing the ghost race layout with the opponent's `opponentProgress` as a bar, result screen from `result`. Connection status indicator. Copy written with `/ux-copy`. Server URL from build-time config.
 - **Expected output:** `src/screens/lobby/`, `src/net/connect.ts`, tests.
+- **Note from M5-T06:** see "Done in M5-T06" above. Build the race screen on `onMatchEnd` and `matchResult()`, not on `PlayScreen`'s finish report; give the lobby no transport handler of its own; show `opponentRevealed()` as the opponent bar; word "the other player won" yourself (`describeRace` is about a ghost).
 - **Testing requirements:** component tests with an in-memory server; error states (invalid code, full match, connection refused) display useful messages; the race screen never shows opponent cell data.
 - **Acceptance criteria:** manual two-tab race works.
 - **Relevant skills:** baseline; `/frontend-design`; `/ux-copy`.

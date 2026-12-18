@@ -8,9 +8,9 @@ import type {
   GameView,
   ReplayLog,
 } from '@minesweeper/engine';
-import type { GameSession, PlayerAction } from './GameSession.js';
+import type { GameSession, PlayerAction, SessionListener } from './GameSession.js';
 
-type Listener = (event: GameEvent) => void;
+type Listener = SessionListener;
 
 /**
  * A `GameSession` that runs the engine inside the browser (ADR-004).
