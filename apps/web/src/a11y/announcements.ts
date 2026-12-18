@@ -1,4 +1,5 @@
-import type { BoardConfig, CellIndex, GameEvent, GameView } from '@minesweeper/engine';
+import type { BoardConfig, CellIndex, GameView } from '@minesweeper/engine';
+import type { SessionEvent } from '../session/GameSession.js';
 
 // M3-T08. The words that the live region speaks, as pure functions of engine events and views.
 //
@@ -41,7 +42,7 @@ export function describeCell(view: GameView, index: CellIndex): string {
  * describeEvent({ type: 'flagToggled', index: 4, flagged: true }, 3); // 'Flag placed at row 2, column 2.'
  * ```
  */
-export function describeEvent(event: GameEvent, width: number): string {
+export function describeEvent(event: SessionEvent, width: number): string {
   switch (event.type) {
     case 'cellsRevealed': {
       const [only, ...rest] = event.cells;

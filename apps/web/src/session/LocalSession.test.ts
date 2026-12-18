@@ -8,7 +8,7 @@ import {
 import type { BoardConfig, Clock, Command, GameEvent } from '@minesweeper/engine';
 import { describe, expect, it } from 'vitest';
 import { LocalSession } from './LocalSession.js';
-import type { GameSession, PlayerAction } from './GameSession.js';
+import type { GameSession, PlayerAction, SessionEvent } from './GameSession.js';
 
 // M3-T02. The session is tested against a fake clock and a board whose mines the test can read: the test
 // asks the same generator the session will use, so "the safe cells" and "a mine" are facts, not guesses.
@@ -47,11 +47,11 @@ const flag = (index: number): PlayerAction => ({ type: 'flag', index });
 function started(startMs = 10_000): {
   session: LocalSession;
   clock: FakeClock;
-  events: GameEvent[];
+  events: SessionEvent[];
 } {
   const clock = new FakeClock(startMs);
   const session = new LocalSession(CONFIG, SEED, clock);
-  const events: GameEvent[] = [];
+  const events: SessionEvent[] = [];
   session.subscribe((event) => events.push(event));
   session.start();
   return { session, clock, events };
@@ -115,7 +115,7 @@ describe('LocalSession: dispatch', () => {
   it('ignores dispatch before start()', () => {
     const clock = new FakeClock(0);
     const session = new LocalSession(CONFIG, SEED, clock);
-    const events: GameEvent[] = [];
+    const events: SessionEvent[] = [];
     session.subscribe((event) => events.push(event));
     session.dispatch(reveal(FACTS.safe[0] as number));
     session.start();
@@ -313,7 +313,7 @@ describe('LocalSession: subscribe and dispose', () => {
     expect(events).toHaveLength(count);
     expect(session.view()).toEqual(viewBefore); // a disposed session still shows its last view
     session.start();
-    const late: GameEvent[] = [];
+    const late: SessionEvent[] = [];
     const off = session.subscribe((event) => late.push(event));
     session.dispatch(flag(FACTS.mines[1] as number));
     expect(late).toEqual([]);

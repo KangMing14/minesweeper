@@ -6,6 +6,30 @@ import type {
   GameView,
   ReplayLog,
 } from '@minesweeper/engine';
+import type { DeltaEvent } from '@minesweeper/protocol';
+
+/**
+ * What a session announces: an engine event, or the same event as a server sends it. The two differ in one
+ * place only: a `gameLost` that comes from a server has no `mineIndex`, because in a race the mine that
+ * ended a game is withheld until the match result is final for both players (D-14, ADR-010, ADR-017).
+ * A listener must therefore never read `mineIndex`; `describeEvent` does not.
+ *
+ * @example
+ * ```ts
+ * const speak = (event: SessionEvent): string => (event.type === 'gameLost' ? 'Game over.' : event.type);
+ * ```
+ */
+export type SessionEvent = GameEvent | DeltaEvent;
+
+/**
+ * A function that a session calls with each event.
+ *
+ * @example
+ * ```ts
+ * const listener: SessionListener = (event) => console.log(event.type);
+ * ```
+ */
+export type SessionListener = (event: SessionEvent) => void;
 
 /**
  * What a player asks for: a command without a time.
@@ -26,7 +50,7 @@ export type PlayerAction = { type: Command['type']; index: CellIndex };
  * The one interface the user interface talks to (ADR-004, spec section 4.1, principle 3).
  *
  * @remarks
- * `LocalSession` runs the engine in the browser; `RemoteSession` (M5-T06) will speak the protocol to the
+ * `LocalSession` runs the engine in the browser; `RemoteSession` (M5-T06) speaks the protocol to the
  * server. The interface offers only what both can give: views of revealed cells, events, time and a result.
  * It has no board and no mine position, so the UI cannot come to depend on data that a networked session
  * would never have (ADR-003). Screens import this interface and the engine's view types, never `Game`.
@@ -54,7 +78,7 @@ export interface GameSession {
    */
   dispatch(action: PlayerAction): void;
   /** Calls `listener` with every game event from now on. Returns a function that stops the calls. */
-  subscribe(listener: (event: GameEvent) => void): () => void;
+  subscribe(listener: SessionListener): () => void;
   /** A snapshot of what the player may see. Throws if the session was never started. */
   view(): GameView;
   /** Milliseconds since `start`, or the time of the last command once the game has ended or is stuck. */
@@ -71,7 +95,9 @@ export interface GameSession {
    * The replay log of a finished game: its version, board, seed and the commands that took effect, which
    * `replay` plays back to the same game and the same result (ADR-002). `undefined` while the game is not
    * won or lost, and for a stuck game. The log holds the player's own commands and no mine positions, so a
-   * networked session may hand it out without breaking the mine-release rule (D-14).
+   * networked session may hand it out without breaking the mine-release rule (D-14). A `RemoteSession` always
+   * returns `undefined`: the log needs the seed, which rebuilds the whole layout, and the server never sends
+   * it to a client (D-14).
    */
   replayLog(): ReplayLog | undefined;
   /** Stops all events and ignores everything that follows. Safe to call more than once. */
