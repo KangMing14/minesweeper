@@ -113,12 +113,14 @@
 - **Acceptance criteria:** manual two-tab race works.
 - **Relevant skills:** baseline; `/frontend-design`; `/ux-copy`.
 - **Documentation updates:** `README.md` (how to play a LAN race), `ARCHITECTURE.md`.
+- **Done in M5-T07 (choices and what later tasks rely on).** `apps/web/src/net/connect.ts` (`serverUrl()`, `connectionOver`, `connectToServer`) and `apps/web/src/screens/lobby/` (`OnlineScreen`, `onlineFlow.ts`, `ChooseStep`, `LobbyStep`, `CountdownStep`, `OnlineRaceScreen`, `OnlineResultScreen`, `Lane`, `ConnectionStatus`, `lobbyCopy.ts`), tests, and the store and menu entries (`online` screen, `startOnline`, `MenuScreen.onOnline`). The online race is one screen of the client with phases inside it; it owns the connection (opened on appearing, disposed on leaving) and listens only through the session's taps. The server address is `VITE_SERVER_URL`, else port 3000 on the page's host. The result is worded from the player's seat and tells a mine from being cut off by the player's own final view. Not done here: seeing it in a real browser, a screen reader, the real server (M5-T08), resume (M6). Details: `ARCHITECTURE.md`, "Online race screen"; `DECISIONS.md`, "Online race screen (M5-T07)"; `docs/a11y-findings.md`, L1 to L6.
 
 ### M5-T08 LAN end-to-end test and latency measurement
 
 - **Objective:** prove the first networked race works for real, and measure it.
 - **Description:** Playwright two-context race plus a documented LAN run and latency numbers.
 - **Prerequisites:** M5-T07.
+- **Note from M5-T07:** see "Done in M5-T07" above and `DECISIONS.md`, "Online race screen (M5-T07)", "For M5-T08". The server draws the seed of a match and no client sees it, so the test cannot compute the winning cells with `planWin`: decide with the developer how the test gets a known board (a test-only server entry with a scripted `Prng`; not a seed parameter in the product). The names to find in the page are listed there. The page asks for `ws://<its own host>:3000/ws`, so `vite preview` on `127.0.0.1:4173` and a server on port 3000 work with the default `ALLOWED_ORIGINS`.
 - **Implementation guidance:** Playwright starts the server and the built client; two browser contexts create, join, ready, race with the engine-driven strategy from M3-T08 (one player clears the board, the other stops), and assert both see the same result. Add timing instrumentation: log round-trip `cmd` to `delta` latency per command; the test reports p50 and p95 on localhost. Manually run on a second device over Wi-Fi (server bound to `0.0.0.0`) and record results in `ARCHITECTURE.md` under "Known limits (D-10)".
 - **Expected output:** `e2e/race.spec.ts`, CI job, latency note, LAN instructions.
 - **Testing requirements:** the e2e test passes in CI; localhost p95 under 50 ms (a sanity bound, not the production target of 150 ms regional).

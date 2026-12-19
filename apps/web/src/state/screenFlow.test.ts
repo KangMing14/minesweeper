@@ -19,6 +19,9 @@ const ALLOWED: readonly (readonly [Screen, ScreenEvent, Screen])[] = [
   ['race', 'toMenu', 'menu'],
   ['raceResult', 'startRace', 'race'],
   ['raceResult', 'toMenu', 'menu'],
+  // M5-T07: the online race (lobby, countdown, race and result are phases of one screen).
+  ['menu', 'startOnline', 'online'],
+  ['online', 'toMenu', 'menu'],
 ];
 
 describe('nextScreen', () => {

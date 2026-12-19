@@ -1,4 +1,4 @@
-import type { BoardConfig } from '@minesweeper/engine';
+import type { BoardConfig, Clock } from '@minesweeper/engine';
 import { useContext, useEffect, useState, type JSX, type ReactNode } from 'react';
 import { AnnouncerProvider } from './a11y/Announcer.js';
 import { SkipLink } from './a11y/SkipLink.js';
@@ -6,7 +6,9 @@ import { createGhostStore } from './ghost/createGhostStore.js';
 import type { GhostStore } from './ghost/GhostStore.js';
 import { ghostTimeMs } from './ghost/ghostRace.js';
 import { attachRestartKeys } from './input/restartKeys.js';
+import { serverUrl as defaultServerUrl, type ServerConnection } from './net/connect.js';
 import { GhostRaceScreen } from './screens/GhostRaceScreen.js';
+import { OnlineScreen } from './screens/lobby/OnlineScreen.js';
 import { MenuScreen } from './screens/MenuScreen.js';
 import { PlayScreen } from './screens/PlayScreen.js';
 import { presetInfo, raceModeOf } from './screens/presets.js';
@@ -28,7 +30,16 @@ export interface AppProps {
   readonly statsStore?: StatsStore;
   /** Where the best run of each difficulty is kept, to be raced as a ghost (M4-T05). Defaults to `localStorage`, or memory. */
   readonly ghostStore?: GhostStore;
+  /** The server's WebSocket address for the online race (M5-T07). Defaults to `serverUrl()`. */
+  readonly serverUrl?: string;
+  /** Opens the connection of the online race. Defaults to a real WebSocket. */
+  readonly createConnection?: (url: string) => Promise<ServerConnection>;
+  /** The clock of the online race (its session and countdown). Defaults to the system clock. */
+  readonly clock?: Clock;
 }
+
+/** The parts of `AppProps` that only the online screen needs. */
+type OnlineProps = Pick<AppProps, 'serverUrl' | 'createConnection' | 'clock'>;
 
 /**
  * The element that wraps the play and result screens, and the only place where R and Shift+R are heard.
@@ -78,7 +89,9 @@ function Screens({
   createSession,
   statsStore,
   ghostStore,
+  online,
 }: Pick<AppProps, 'createSession'> & {
+  readonly online: OnlineProps;
   readonly statsStore: StatsStore;
   readonly ghostStore: GhostStore;
 }): JSX.Element {
@@ -95,6 +108,7 @@ function Screens({
   const retryGame = useAppStore((s) => s.retryGame);
   const toMenu = useAppStore((s) => s.toMenu);
   const raceGhost = useAppStore((s) => s.raceGhost);
+  const startOnline = useAppStore((s) => s.startOnline);
   const finishedRace = useAppStore((s) => s.finishedRace);
   const startRace = useAppStore((s) => s.startRace);
   const finishRace = useAppStore((s) => s.finishRace);
@@ -160,6 +174,18 @@ function Screens({
       />
     );
   }
+  if (screen === 'online') {
+    return (
+      <OnlineScreen
+        serverUrl={online.serverUrl ?? defaultServerUrl()}
+        onMenu={toMenu}
+        {...(online.createConnection === undefined
+          ? {}
+          : { createConnection: online.createConnection })}
+        {...(online.clock === undefined ? {} : { clock: online.clock })}
+      />
+    );
+  }
   if (screen === 'raceResult' && finishedRace !== null) {
     return (
       <RaceResultScreen
@@ -185,6 +211,9 @@ function Screens({
         const ghost = ghostStore.best(id);
         if (ghost !== null) startRace(id, ghost);
       }}
+      onOnline={() => {
+        startOnline();
+      }}
     />
   );
 }
@@ -200,7 +229,15 @@ function Screens({
  * createRoot(element).render(<App />);
  * ```
  */
-export function App({ store, createSession, statsStore, ghostStore }: AppProps = {}): JSX.Element {
+export function App({
+  store,
+  createSession,
+  statsStore,
+  ghostStore,
+  serverUrl,
+  createConnection,
+  clock,
+}: AppProps = {}): JSX.Element {
   const [theme, setTheme] = useState<ThemePreference>('system');
   const [appStore] = useState(() => store ?? createAppStore());
   const [stats] = useState(() => statsStore ?? createStatsStore());
@@ -231,6 +268,11 @@ export function App({ store, createSession, statsStore, ghostStore }: AppProps =
             <Screens
               statsStore={stats}
               ghostStore={ghosts}
+              online={{
+                ...(serverUrl === undefined ? {} : { serverUrl }),
+                ...(createConnection === undefined ? {} : { createConnection }),
+                ...(clock === undefined ? {} : { clock }),
+              }}
               {...(createSession === undefined ? {} : { createSession })}
             />
           </main>

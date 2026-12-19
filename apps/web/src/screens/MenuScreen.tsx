@@ -22,6 +22,11 @@ export interface MenuScreenProps {
   readonly ghosts?: (presetId: PresetId) => number | null;
   /** Called with the difficulty whose ghost the player chose to race. */
   readonly onRaceGhost?: (presetId: PresetId) => void;
+  /**
+   * Opens the online race (M5-T07). Without it the menu has no online section, so the menu of M3 and M4 is
+   * unchanged.
+   */
+  readonly onOnline?: () => void;
 }
 
 /** Pixels per cell of the small board drawings, so the three sizes can be compared by eye. */
@@ -56,7 +61,13 @@ function RecordsRow({ name, stats }: { name: string; stats: PresetStats }): JSX.
  * <MenuScreen onStart={(id) => store.getState().startGame(id)} />
  * ```
  */
-export function MenuScreen({ onStart, stats, ghosts, onRaceGhost }: MenuScreenProps): JSX.Element {
+export function MenuScreen({
+  onStart,
+  stats,
+  ghosts,
+  onRaceGhost,
+  onOnline,
+}: MenuScreenProps): JSX.Element {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const records =
     stats === undefined ? [] : PRESET_LIST.map((preset) => ({ preset, stats: stats(preset.id) }));
@@ -140,6 +151,22 @@ export function MenuScreen({ onStart, stats, ghosts, onRaceGhost }: MenuScreenPr
               );
             })}
           </ul>
+        </div>
+      )}
+      {onOnline === undefined ? null : (
+        <div className="mt-8">
+          <h3 className="text-lg font-semibold">Race another player</h3>
+          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+            Race a friend on the same board. One of you creates a match and shares the code; the
+            other joins with it. The first to clear the board wins.
+          </p>
+          <button
+            type="button"
+            className="mt-3 rounded-lg border border-cell-hidden bg-raised px-4 py-3 text-left font-semibold hover:border-accent"
+            onClick={onOnline}
+          >
+            Race online
+          </button>
         </div>
       )}
       {hasRecords ? (
