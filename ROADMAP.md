@@ -132,9 +132,9 @@ File: `docs/milestones/M5-first-networked-race.md`. Tag when finished: `m5-compl
 | M5-T02 | Transport abstraction                       | Done        |#57|5c141e9|2026-12-12|
 | M5-T03 | Server skeleton                             | Done        |#58|f1947e1|2026-12-14|
 | M5-T04 | `Match` state machine and `MatchManager`    | Done        |#59|b794d35|2026-12-15|
-| M5-T05 | Authoritative command handling              | Done        |#60|b0e96a5|2026-12-16|
-| M5-T06 | `RemoteSession` and `ViewMirror`            | Done        |     |        |         |
-| M5-T07 | Lobby UI                                    | Not started |     |        |         |
+| M5-T05 | Authoritative command handling              | Done        |#60|b0e96a5|2026-12-17|
+| M5-T06 | `RemoteSession` and `ViewMirror`            | Done        |#61|e90cd5a|2026-12-18|
+| M5-T07 | Lobby UI                                    | Done        |     |        |         |
 | M5-T08 | LAN end-to-end test and latency measurement | Not started |     |        |         |
 
 M4-T11 and M4-T12 come before M5-T01 and are both `Done` (the exploded-mine marker adds the field `explodedMine` to `GameView`, which the protocol schemas mirror; ADR-018). Before M5-T04, do M4-T10 (when a match ends, and when the layout is released). M4-T10 and M4-T11 are M4 decision records and M4-T12 is a build task (`docs/milestones/M4-mode-framework-ghost-race.md`).

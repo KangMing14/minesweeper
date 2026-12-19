@@ -42,7 +42,13 @@ describe('App shell', () => {
     render(<App />);
     const main = within(screen.getByRole('main'));
     expect(main.getByRole('heading', { level: 2, name: 'Choose a difficulty' })).toBeTruthy();
-    expect(main.getAllByRole('button')).toHaveLength(3);
+    // The three difficulties, and since M5-T07 the entry to the online race.
+    expect(main.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      expect.stringMatching(/^Beginner/),
+      expect.stringMatching(/^Intermediate/),
+      expect.stringMatching(/^Expert/),
+      'Race online',
+    ]);
   });
 
   it('cycles the theme from the header button: system, light, dark, system', () => {

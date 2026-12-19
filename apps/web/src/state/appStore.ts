@@ -90,6 +90,11 @@ export interface AppState {
    * (`false`, nothing changes) for an unknown preset or a log whose board is not that preset's.
    */
   startRace(presetId: PresetId, ghost: ReplayLog): boolean;
+  /**
+   * Menu to the online race (M5-T07). The online screen keeps its own phases and its connection; the store
+   * holds no game for it. Returns `false` and changes nothing if refused.
+   */
+  startOnline(): boolean;
   /** Race to race result, with the race that ended. Returns `false` if refused, and keeps the first result. */
   finishRace(race: FinishedRace): boolean;
   /** Menu to playing, on the given preset, with a new seed. Returns `false` and changes nothing if refused. */
@@ -170,6 +175,15 @@ export function createAppStore(options: AppStoreOptions = {}): AppStore {
           finishedRace: null,
           finished: null,
           isRetry: false,
+        })),
+      startOnline: () =>
+        move('startOnline', () => ({
+          presetId: null,
+          seed: null,
+          finished: null,
+          isRetry: false,
+          raceGhost: null,
+          finishedRace: null,
         })),
       finishRace: (race) => move('finishRace', () => ({ finishedRace: race })),
       startGame: (presetId) =>
