@@ -1,5 +1,6 @@
 import { formatDuration } from '../../format.js';
 import type { RemoteMatchResult } from '../../session/RemoteSession.js';
+import type { RoundTripSummary } from '../../session/roundTrip.js';
 
 // M5-T07. The words of the online flow, in one place so a test can pin every case. Written with /ux-copy: an
 // error says what happened and what to do, sentences end with a full stop, the app's own terms are kept
@@ -164,4 +165,25 @@ export function describeOnlineResult(match: RemoteMatchResult): OnlineResultCopy
             detail: `They cleared the board in ${time(other.timeMs)}, when you had cleared ${me.safeCellsRevealed} safe cells.`,
           };
   }
+}
+
+/**
+ * The sentence under the result that says how fast the server answered the player's commands (M5-T08). It is
+ * the same on every device, so a run on a phone over Wi-Fi gives a number to write down without any tool.
+ *
+ * @param summary - The summary from `RemoteSession.roundTrip()`.
+ * @returns One sentence, in milliseconds to a tenth.
+ * @example
+ * ```ts
+ * describeRoundTrip({ count: 1, p50Ms: 12, p95Ms: 12, maxMs: 12 });
+ * // 'Round trip to the server: median 12.0 ms, 95th percentile 12.0 ms, slowest 12.0 ms, over 1 command.'
+ * ```
+ */
+export function describeRoundTrip(summary: RoundTripSummary): string {
+  const ms = (value: number): string => `${value.toFixed(1)} ms`;
+  const unit = summary.count === 1 ? 'command' : 'commands';
+  return (
+    `Round trip to the server: median ${ms(summary.p50Ms)}, 95th percentile ${ms(summary.p95Ms)}, ` +
+    `slowest ${ms(summary.maxMs)}, over ${String(summary.count)} ${unit}.`
+  );
 }

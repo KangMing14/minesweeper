@@ -1,3 +1,4 @@
+import { createGame } from '@minesweeper/engine';
 import type { BoardConfig, Clock } from '@minesweeper/engine';
 import { InMemoryTransport } from '@minesweeper/protocol';
 import type { FinishedGameView, ServerMessage, Transport } from '@minesweeper/protocol';
@@ -526,6 +527,35 @@ describe('the result', () => {
     expect(screen.getByText('Connecting to the server…')).toBeTruthy();
     click('Back to menu');
     expect(onMenu).toHaveBeenCalled();
+  });
+
+  it('shows how long the server took to answer the player’s commands, once the match is over (M5-T08)', async () => {
+    await welcomed();
+    frame(lobbyFrame(['p1', true], ['p2', true]));
+    frame({ type: 'countdown', startsAtServerMs: 8000 });
+    act(() => {
+      clock.advance(3000);
+      server.start();
+    });
+    const opening = createGame(CONFIG, SEED).view();
+    const first = boardFacts(CONFIG, SEED).safe.find(
+      (index) => opening.cells[index]?.state === 'hidden',
+    ) as number;
+    server.hold = true;
+    act(() => {
+      connections[0]?.session.dispatch({ type: 'reveal', index: first });
+      clock.advance(12);
+      server.flush();
+    });
+    sendResult(0, 'faster', [won(9_000), won(12_500)], 'won');
+    expect(screen.getByTestId('online-round-trip').textContent).toBe(
+      'Round trip to the server: median 12.0 ms, 95th percentile 12.0 ms, slowest 12.0 ms, over 1 command.',
+    );
+  });
+
+  it('shows no round trip line when the player sent no command', async () => {
+    await finished(0, 'faster', [won(9_000), won(12_500)], 'won');
+    expect(screen.queryByTestId('online-round-trip')).toBeNull();
   });
 
   it('keeps the result when the server closes the connection afterwards', async () => {

@@ -279,6 +279,7 @@ export function OnlineScreen(props: OnlineScreenProps): JSX.Element {
           <OnlineResultScreen
             match={state.match}
             config={state.config}
+            roundTrip={connection?.session.roundTrip()}
             onNewMatch={retry}
             onMenu={onMenu}
           />

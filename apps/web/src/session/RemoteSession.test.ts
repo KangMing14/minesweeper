@@ -561,3 +561,82 @@ describe('RemoteSession: dispose', () => {
     expect(rig.server.received).toEqual([]);
   });
 });
+
+describe('RemoteSession: round trip (M5-T08)', () => {
+  it('has no samples and no summary before any command is acknowledged', () => {
+    const rig = make({ hold: true });
+    expect(rig.session.roundTripSamplesMs()).toEqual([]);
+    expect(rig.session.roundTrip()).toBeUndefined();
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    expect(rig.session.roundTrip()).toBeUndefined();
+  });
+
+  it('measures from the dispatch of a command to the delta that acknowledges it', () => {
+    const rig = make({ hold: true });
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    rig.clock.advance(12);
+    rig.server.flush();
+    expect(rig.session.roundTripSamplesMs()).toEqual([12]);
+    expect(rig.session.roundTrip()).toEqual({ count: 1, p50Ms: 12, p95Ms: 12, maxMs: 12 });
+  });
+
+  it('measures each pipelined command from its own dispatch', () => {
+    const rig = make({ hold: true });
+    for (const action of WIN.slice(0, 3)) {
+      rig.session.dispatch(action);
+      rig.clock.advance(10);
+    }
+    rig.clock.advance(5);
+    rig.server.flush();
+    // Sent at 0, 10 and 20 ms after the first; all answered at 35.
+    expect(rig.session.roundTripSamplesMs()).toEqual([35, 25, 15]);
+    expect(rig.session.roundTrip()).toMatchObject({ count: 3, p50Ms: 25, maxMs: 35 });
+  });
+
+  it('measures a flag as well, because it is a command that the server answers', () => {
+    const rig = make({ hold: true });
+    rig.session.dispatch({ type: 'flag', index: FIRST });
+    rig.clock.advance(4);
+    rig.server.flush();
+    expect(rig.session.roundTripSamplesMs()).toEqual([4]);
+  });
+
+  it('counts a command whose answer arrives inside send() as 0 ms, not as nothing', () => {
+    const rig = make();
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    expect(rig.session.roundTripSamplesMs()).toEqual([0]);
+  });
+
+  it('does not count a duplicate or repeated acknowledgement a second time', () => {
+    const rig = make({ hold: true });
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    rig.clock.advance(8);
+    rig.server.flush();
+    rig.clock.advance(50);
+    rig.server.send({ type: 'delta', ackSeq: 1, events: [], tMs: 0 });
+    expect(rig.session.roundTripSamplesMs()).toEqual([8]);
+  });
+
+  it('does not count an acknowledgement of a command that was never sent', () => {
+    const rig = make({ hold: true });
+    rig.server.send({ type: 'delta', ackSeq: 3, events: [], tMs: 0 });
+    expect(rig.session.roundTripSamplesMs()).toEqual([]);
+  });
+
+  it('hands out a copy of the samples', () => {
+    const rig = make();
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    const samples = rig.session.roundTripSamplesMs() as number[];
+    samples.push(999);
+    expect(rig.session.roundTripSamplesMs()).toEqual([0]);
+  });
+
+  it('keeps what it measured after the match ends and after dispose', () => {
+    const rig = make({ hold: true });
+    rig.session.dispatch({ type: 'reveal', index: FIRST });
+    rig.clock.advance(6);
+    rig.server.flush();
+    rig.session.dispose();
+    expect(rig.session.roundTrip()?.count).toBe(1);
+  });
+});
