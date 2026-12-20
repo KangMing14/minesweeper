@@ -10,7 +10,7 @@ Written in M3-T08 with the `accessibility-review` checklist (WCAG 2.1 AA), for t
 
 ### Summary
 
-**Open issues:** 13 for the solo client, six more for the ghost race (G1 to G6, M4-T05), one for the exploded-mine marker (E1, M4-T12) and six for the online race (L1 to L6, M5-T07; see the last sections) | **Critical:** 0 | **Major:** 2 | **Minor:** 11 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
+**Open issues:** 13 for the solo client, six more for the ghost race (G1 to G6, M4-T05), one for the exploded-mine marker (E1, M4-T12) and seven for the online race (L1 to L7, M5-T07 and M5-T08; see the last sections) | **Critical:** 0 | **Major:** 2 | **Minor:** 12 (M3-T11 added four, O6, O7, U3 and U4; see "Results of M3-T11" at the end)
 
 Decided and done in M3-T08: the board is a named `application` (it was a focusable `img`); the keyboard ring shows on keyboard focus; cursor moves, reveals, flags and the end of a game go to a live region; a skip link exists; `R` and `Shift+R` work only inside the game region (developer decision of 2026-11-27, option A of the three that M3-T06 listed).
 
@@ -116,7 +116,7 @@ Run by the developer on 2026-11-29 and 2026-11-30 (Brave 1.100.58 on Windows 11,
 
 ## Ghost race (M4-T05)
 
-Written in M4-T05, on paper and from jsdom and Playwright tests only: nobody has played the ghost race with a screen reader, a touch device or a keyboard-only run by hand. Standard: WCAG 2.1 AA. Open issues: 6, none critical, all minor. M10-T05 starts from this table as well.
+Written in M4-T05, on paper and from jsdom and Playwright tests only: nobody has played the ghost race with a screen reader, a touch device or a keyboard-only run by hand. Standard: WCAG 2.1 AA. Open issues: 7, none critical, all minor (L7 came with M5-T08). M10-T05 starts from this table as well.
 
 | # | Issue | WCAG | Severity | Recommendation |
 |---|---|---|---|---|
@@ -151,5 +151,6 @@ Written in M5-T07, on paper and from jsdom tests only: nobody has played the onl
 | L4 | The other player's lane is a `progressbar` that is not live, so a screen reader user hears nothing of the other player's progress during the race, and it is the main thing a sighted player watches in a race against a person. The silence is deliberate (an update every tenth of a second would be noise). Same as G3. | 1.3.1, 4.1.3 | Minor | Decide with G3: announce on request (a key that reads both counts), or at fixed steps. |
 | L5 | The borders of the difficulty select and the code field use the hidden-cell color against the surface, and the dots that show Ready and the connection state and the fills of the lanes are accent, muted and danger colors; none of these pairs was computed. A control's boundary needs 3:1. | 1.4.11 Non-text Contrast | Minor | Add the pairs to `tokens.test.ts` or `glyphContrast.test.ts` (with G5). |
 | L6 | When the connection fails or is lost, the heading takes the focus and the message is a `role="alert"`, so a screen reader may read the same sentence twice (the focus move and the alert). Not heard. | 4.1.3 Status Messages | Minor | Listen with a screen reader; drop the alert role if the heading already says it. |
+| L7 | The result screen ends with a plain sentence of numbers, "Round trip to the server: median 3.2 ms, 95th percentile 7.1 ms, slowest 9.0 ms, over 14 commands." It is not a live region and has no heading or label of its own, so a screen reader reads it after the table as one more sentence, which may be noise for a player who only wants the result. It was not listened to. | 1.3.1 Info and Relationships | Minor | Listen with a screen reader; if it is noise, move it behind a "Connection details" disclosure (M10-T05). |
 
 Keyboard order of the online screens: the connection status, then the screen's heading (it has the focus on mount); on the choose step the difficulty select, "Create match", the code field, "Join match", "Back to menu"; in the lobby "Copy code", "I'm ready", "Leave match"; in the race, after the countdown, the board (it takes the focus), then "Leave race"; on the result page the heading takes the focus, then "New match" and "Back to menu". Enter in the code field joins. `R` and `Shift+R` are not heard (the screens are not inside the game region).

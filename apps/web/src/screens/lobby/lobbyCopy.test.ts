@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { RemoteMatchResult } from '../../session/RemoteSession.js';
-import { describeClientError, describeConnectFailure, describeOnlineResult } from './lobbyCopy.js';
+import {
+  describeClientError,
+  describeConnectFailure,
+  describeOnlineResult,
+  describeRoundTrip,
+} from './lobbyCopy.js';
 
 // M5-T07. The words of the online flow, in one place so a test can pin every case. Errors say what happened
 // and what to do (/ux-copy); the result is worded from the player's seat, because `MatchOutcome.reason` was
@@ -204,5 +209,19 @@ describe('describeOnlineResult', () => {
       headline: 'The match is over',
       detail: 'The server didn’t say which result is yours.',
     });
+  });
+});
+
+describe('describeRoundTrip (M5-T08)', () => {
+  it('names the median, the 95th percentile, the slowest and the number of commands, to a tenth of a millisecond', () => {
+    expect(describeRoundTrip({ count: 14, p50Ms: 3.24, p95Ms: 7.06, maxMs: 9 })).toBe(
+      'Round trip to the server: median 3.2 ms, 95th percentile 7.1 ms, slowest 9.0 ms, over 14 commands.',
+    );
+  });
+
+  it('says "command" for one', () => {
+    expect(describeRoundTrip({ count: 1, p50Ms: 12, p95Ms: 12, maxMs: 12 })).toBe(
+      'Round trip to the server: median 12.0 ms, 95th percentile 12.0 ms, slowest 12.0 ms, over 1 command.',
+    );
   });
 });

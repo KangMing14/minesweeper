@@ -4,10 +4,11 @@ import type { JSX } from 'react';
 import { formatDuration } from '../../format.js';
 import { BoardCanvas } from '../../render/BoardCanvas.js';
 import type { RemoteMatchResult } from '../../session/RemoteSession.js';
+import type { RoundTripSummary } from '../../session/roundTrip.js';
 import { describeBoard } from '../presets.js';
 import { PRIMARY_BUTTON, SCREEN_HEADING, SECONDARY_BUTTON } from '../styles.js';
 import { useFocusOnMount } from '../useFocusOnMount.js';
-import { describeOnlineResult } from './lobbyCopy.js';
+import { describeOnlineResult, describeRoundTrip } from './lobbyCopy.js';
 
 // M5-T07. The result of an online match: who won and why in the player's own words, both players' numbers, and
 // the finished board. The board is the one the server sent in `result`, so it carries the layout: the match is
@@ -20,6 +21,8 @@ export interface OnlineResultScreenProps {
   readonly match: RemoteMatchResult;
   /** The board that was raced. */
   readonly config: BoardConfig;
+  /** How fast the server answered the player's commands, if any were sent (M5-T08). */
+  readonly roundTrip?: RoundTripSummary | undefined;
   /** Called to play another match, on a new connection. */
   readonly onNewMatch: () => void;
   /** Called to go back to the menu. */
@@ -45,6 +48,7 @@ function timeText(entry: RemoteMatchResult['results'][number]): string {
 export function OnlineResultScreen({
   match,
   config,
+  roundTrip,
   onNewMatch,
   onMenu,
 }: OnlineResultScreenProps): JSX.Element {
@@ -107,6 +111,12 @@ export function OnlineResultScreen({
           </tr>
         </tbody>
       </table>
+
+      {roundTrip !== undefined && (
+        <p data-testid="online-round-trip" className="max-w-prose text-sm text-ink-muted">
+          {describeRoundTrip(roundTrip)}
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <button type="button" className={PRIMARY_BUTTON} onClick={onNewMatch}>

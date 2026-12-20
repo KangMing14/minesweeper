@@ -46,7 +46,7 @@ pnpm test             # Vitest, all four projects
 pnpm --filter @minesweeper/web build  # tsc -b, then the Vite production build of the client
 pnpm test:browser     # determinism suite in Chromium (first run: pnpm exec playwright install chromium)
 pnpm compare:fuzz-digests  # after pnpm test and pnpm test:browser: Node and Chromium ended the fuzz games the same way
-pnpm test:e2e         # Playwright smoke tests in Chromium against the production build of the client (needs the same Chromium install)
+pnpm test:e2e         # Playwright specs in Chromium against the production build of the client and, since M5-T08, a test game server on port 3000 (needs the same Chromium install and port 3000 free)
 pnpm docs:api         # TypeDoc for engine and protocol, warnings are errors
 ```
 

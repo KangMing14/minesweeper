@@ -8,6 +8,8 @@ import {
 } from '@minesweeper/protocol';
 import type { ServerMessage, Transport } from '@minesweeper/protocol';
 import type { GameSession, PlayerAction, SessionEvent, SessionListener } from './GameSession.js';
+import { summarizeRoundTrips } from './roundTrip.js';
+import type { RoundTripSummary } from './roundTrip.js';
 import { ViewMirror } from './ViewMirror.js';
 
 type ResultMessage = Extract<ServerMessage, { type: 'result' }>;
@@ -124,6 +126,10 @@ export class RemoteSession implements GameSession {
   #matchEnded = false;
   #frozenMs: number | undefined;
   #opponentRevealed = 0;
+  /** `clock.nowMs()` at the dispatch of each command that has not been acknowledged yet, by `seq`. */
+  #sentAt = new Map<number, number>();
+  /** Milliseconds from a command's dispatch to the `delta` that acknowledged it (M5-T08). */
+  #roundTrips: number[] = [];
   #match: RemoteMatchResult | undefined;
   #gameResult: GameResult | undefined;
 
@@ -165,6 +171,8 @@ export class RemoteSession implements GameSession {
     // The flag is registered before the frame is sent: a transport may answer inside `send`, and the
     // acknowledgement must find the flag that it answers.
     const local = action.type === 'flag' ? mirror.flagLocally(seq, action.index) : undefined;
+    // Stamped before the send too, for the same reason: a synchronous transport answers inside `send`.
+    this.#sentAt.set(seq, this.#clock.nowMs());
     this.#transport.send(
       encodeMessage({ type: 'cmd', seq, action: { type: action.type, index: action.index } }),
     );
@@ -256,6 +264,20 @@ export class RemoteSession implements GameSession {
     };
   }
 
+  /**
+   * How long each acknowledged command took, in milliseconds, in the order the server answered: from the call
+   * of `dispatch` to the arrival of the `delta` that acknowledges it, both read from the session's clock.
+   * Class-only, like `onMatchEnd` (M5-T08). A new array on every call.
+   */
+  roundTripSamplesMs(): readonly number[] {
+    return [...this.#roundTrips];
+  }
+
+  /** The median, the 95th percentile and the slowest of `roundTripSamplesMs()`, or `undefined` before any. */
+  roundTrip(): RoundTripSummary | undefined {
+    return summarizeRoundTrips(this.#roundTrips);
+  }
+
   /** The match result, or `undefined` until the server has sent it. */
   matchResult(): RemoteMatchResult | undefined {
     return this.#match;
@@ -328,6 +350,7 @@ export class RemoteSession implements GameSession {
     // An acknowledgement is cumulative; a duplicate, an old one and one for a command never sent are ignored.
     if (message.ackSeq <= this.#lastAck || message.ackSeq > this.#seq) return;
     this.#lastAck = message.ackSeq;
+    this.#measure(message.ackSeq);
     if (message.events.length > 0) this.#accepted += 1;
     const ending = message.events.some((e) => e.type === 'gameWon' || e.type === 'gameLost');
     if (ending) {
@@ -335,6 +358,16 @@ export class RemoteSession implements GameSession {
       this.#frozenMs = message.tMs;
     }
     for (const event of mirror.apply(message.ackSeq, message.events)) this.#emit(event);
+  }
+
+  /** Takes the sample of the command that `ackSeq` acknowledges and forgets it and every earlier one. */
+  #measure(ackSeq: number): void {
+    const sentAt = this.#sentAt.get(ackSeq);
+    if (sentAt !== undefined) this.#roundTrips.push(this.#clock.nowMs() - sentAt);
+    for (const seq of this.#sentAt.keys()) {
+      if (seq > ackSeq) break;
+      this.#sentAt.delete(seq);
+    }
   }
 
   #onResult(message: ResultMessage): void {
