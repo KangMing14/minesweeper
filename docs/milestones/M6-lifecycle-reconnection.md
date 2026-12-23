@@ -9,13 +9,15 @@
 1. **Project context.** Browser-based competitive Minesweeper in TypeScript, OOP, pnpm monorepo (`packages/engine`, `packages/protocol`, `apps/server`, `apps/web`). MVP: 1v1 race on an identical seeded board. The server is authoritative; clients pipeline commands with sequence numbers. The race clock never pauses: a player who disconnects keeps their slot for a grace period but loses time while away (spec section 4.4).
 2. **Tasks:** M6-T01 to M6-T05, in order.
 3. **Prerequisites and baseline:** tag `m5-complete`. Copy the actual exported signatures of `Match`, `MatchState`, `MatchManager`, the protocol message schemas, `Transport`, `InMemoryTransport`, `RemoteSession`, `ViewMirror` before starting.
-4. **Locked decisions:** ADR-001..010; message vocabulary from M5; grace period working value 30 s (D-05, ADR-011 is written in M6-T03); the match state diagram in the spec (`PlayerDisconnected` state); single live connection per player.
+4. **Locked decisions:** ADR-001..010, ADR-017, ADR-018; message vocabulary from M5; grace period working value 30 s (D-05, ADR-011 is written in M6-T03); the match state diagram in the spec (`PlayerDisconnected` state); single live connection per player.
 5. **Deliverables:** acks and idempotent commands, resume tokens and snapshots, disconnect grace and forfeit, ready/countdown hardening, `FaultyTransport` and the fault-injection suite, ADR-011.
 6. **Acceptance:** the fault-injection suite passes repeatedly (run 50 times in CI without flakes); a manual test of killing and restoring the network mid-race resumes correctly.
 7. **Skills:** baseline; `/systematic-debugging`; `/code-review` on T02.
 8. **Documents:** spec sections 4.4 and 4.7; `ARCHITECTURE.md`. Update: `ARCHITECTURE.md` (reconnection protocol), `DECISIONS.md` (ADR-011), `ROADMAP.md`, `CHANGELOG.md`.
 
-**Protocol additions fixed for this milestone:** client `resume { resumeToken: string; lastAckSeq: number }`; server `snapshot { view: GameView; nextSeq: number; startedAtServerMs: number; opponentRevealed: number; matchState: string }`, `opponentStatus { connected: boolean }`, `ack { ackSeq: number }`.
+**Protocol additions fixed for this milestone:** client `resume { resumeToken: string; lastAckSeq: number }`; server `snapshot { view: LiveGameView; nextSeq: number; startedAtServerMs: number; opponentRevealed: number; matchState: string }`, `opponentStatus { connected: boolean }`.
+
+**As built by M5 (corrected 2026-12-23, M5-T11; M5 review I4).** There is no separate `ack` message: an acknowledgement is `delta.ackSeq`, and a duplicate `cmd` is answered with a `delta` that has the latest `ackSeq` and no events. `seq` starts at 1, and a refused command does not use up its number. Error codes are `bad-sequence` (a gap, or a number below 1) and `illegal-state` (a command while the match is not playing). A view sent before the match ends is a `LiveGameView`, which cannot carry mine positions. `hello` already has an optional `resumeToken`, which the server ignores today; M6-T02 says how it relates to `resume`. The protocol has no message for un-ready; M6-T04 has to add one.
 
 ---
 
@@ -24,7 +26,7 @@
 - **Objective:** exact, tested rules for command ordering and retransmission.
 - **Description:** harden `seq` handling on both sides.
 - **Prerequisites:** M5.
-- **Implementation guidance:** server rules: `seq` must equal `lastAppliedSeq + 1`; `seq <= lastAppliedSeq` is a duplicate (no effect, re-send `ack`); `seq > lastAppliedSeq + 1` is a gap (reject with `error { code: 'seq-gap' }`, do not apply); a burst limit applies later in M9-T03. Client rules: `RemoteSession` keeps unacked commands in order and, after reconnect, resends those above the server's `nextSeq`. Document that flags and reveals share one `seq` stream.
+- **Implementation guidance:** server rules: `seq` must equal `lastAppliedSeq + 1`; `seq <= lastAppliedSeq` is a duplicate (no effect, answer with a `delta` that has the latest `ackSeq` and no events); `seq > lastAppliedSeq + 1` is a gap (reject with `error { code: 'bad-sequence' }`, do not apply); a burst limit applies later in M9-T03. Client rules: `RemoteSession` keeps unacked commands in order and, after reconnect, resends those from the server's `nextSeq` on. `RemoteSession` stops sending after a `bad-sequence` or `bad-command` error today, so this task changes that. Document that flags and reveals share one `seq` stream.
 - **Expected output:** server and client changes, tests.
 - **Testing requirements:** duplicate is idempotent; gap rejected and state unchanged (Review Focus #2); out-of-order delivery over a reordering transport results in either correct application or a clean error, never corrupted state; client resend after reconnect applies each command exactly once.
 - **Acceptance criteria:** tests pass.
@@ -36,7 +38,7 @@
 - **Objective:** let a player rejoin an in-progress match with consistent state.
 - **Description:** implement `resume`, `snapshot`, and takeover.
 - **Prerequisites:** M6-T01.
-- **Implementation guidance:** `welcome.resumeToken` is a random, unguessable token bound to one player in one match, invalidated when the match ends. On `resume`, validate the token and `lastAckSeq`, send `snapshot` (the player's own `GameView`, never the opponent's cell data), then continue. If a live connection exists for that player (for example a second tab), close the old socket with code 4000 (`replaced`) and accept the new one (Review Focus #5). Tokens are compared in constant time. Use `/code-review` because this is security-sensitive.
+- **Implementation guidance:** `welcome.resumeToken` is a random, unguessable token. `welcome` answers `hello`, before the player is in any match, so the token is bound to the player's seat when they create or join one, and invalidated when the match ends. On `resume`, validate the token and `lastAckSeq`, send `snapshot` (the player's own `LiveGameView`, never the opponent's cell data), then continue. If a live connection exists for that player (for example a second tab), close the old socket with code 4000 (`replaced`) and accept the new one (Review Focus #5). Tokens are compared in constant time. Use `/code-review` because this is security-sensitive.
 - **Expected output:** `apps/server/src/match/resume.ts`, client reconnect logic in `RemoteSession` (backoff: 250 ms doubling to 4 s, with jitter), tests.
 - **Testing requirements:** reconnect mid-game restores the identical view; stale or forged tokens rejected; reuse after match end rejected; second connection takes over and exactly one socket remains open; the replaced client shows a clear message and does not reconnect-loop.
 - **Acceptance criteria:** tests pass; code review findings resolved.
@@ -60,7 +62,7 @@
 - **Objective:** a start sequence that cannot be exploited or broken.
 - **Description:** synchronized countdown, early-command rejection, lobby edge cases.
 - **Prerequisites:** M6-T03.
-- **Implementation guidance:** the server sets `startsAtServerMs = now + 3000` when both players are ready and broadcasts `countdown`; commands received before `startsAtServerMs` are rejected with `error { code: 'not-started' }` and do not consume a `seq` (Review Focus #2). Clients render the countdown from the server timestamp. If a player disconnects during the countdown and resumes before it ends, they continue; if they do not return by start time plus the grace period, forfeit. A player un-readying cancels the countdown. Leaving the lobby deletes an empty match after a TTL (Review Focus #5 for reconnect during countdown).
+- **Implementation guidance:** the server sets `startsAtServerMs = now + 3000` when both players are ready and broadcasts `countdown`; commands received before `startsAtServerMs` are rejected with `error { code: 'illegal-state' }` and do not consume a `seq` (Review Focus #2). M5-T04 and M5-T05 built the countdown and this rejection; harden and test them. Clients render the countdown from the server timestamp. If a player disconnects during the countdown and resumes before it ends, they continue; if they do not return by start time plus the grace period, forfeit. A player un-readying cancels the countdown. Leaving the lobby deletes an empty match after a TTL (Review Focus #5 for reconnect during countdown).
 - **Expected output:** `CountdownState` changes, client countdown component updates, tests.
 - **Testing requirements:** command at `startsAt - 1 ms` rejected, at `startsAt` accepted; un-ready cancels; disconnect and resume during countdown; two ready signals arriving simultaneously start exactly one countdown.
 - **Acceptance criteria:** tests pass.

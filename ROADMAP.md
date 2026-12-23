@@ -8,7 +8,7 @@ Full task details live in `docs/milestones/`; the plan is `docs/superpowers/plan
 
 ## Milestone index
 
-Twelve milestones, 104 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
+Twelve milestones, 109 tasks. Tasks inside a milestone run in numeric order unless a task's prerequisites say otherwise. A milestone is finished when all its tasks are `Done` and its exit criteria hold; then it is reviewed and tagged (`docs/workflow/HOW_TO_USE.md`, section 7). Dependency graph: master plan, section E.
 
 | ID | Milestone | Tasks | Depends on | Exit criteria | File | Tag |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Twelve milestones, 104 tasks. Tasks inside a milestone run in numeric order unle
 | M2 | Deterministic engine | 10 | M1 | Seeded boards, command log, replay; golden-seed tests pass in Node and a browser | [`M2-deterministic-engine.md`](docs/milestones/M2-deterministic-engine.md) | `m2-complete` |
 | M3 | Local solo client | 15 | M2 | Playable solo game in the browser; Playwright smoke test green; review follow-ups done, including the manual check M3-T11 | [`M3-local-solo-client.md`](docs/milestones/M3-local-solo-client.md) | `m3-complete` |
 | M4 | Mode framework and ghost race | 12 | M2, M3 | `GameMode` registry; race against your ghost; ADR-010 | [`M4-mode-framework-ghost-race.md`](docs/milestones/M4-mode-framework-ghost-race.md) | `m4-complete` |
-| M5 | First networked race | 8 | M4 | Two browsers race on localhost and a second LAN device | [`M5-first-networked-race.md`](docs/milestones/M5-first-networked-race.md) | `m5-complete` |
+| M5 | First networked race | 13 | M4 | Two browsers race on localhost and a second LAN device | [`M5-first-networked-race.md`](docs/milestones/M5-first-networked-race.md) | `m5-complete` |
 | M6 | Match lifecycle and reconnection | 5 | M5 | Fault-injection suite green; ADR-011 | [`M6-lifecycle-reconnection.md`](docs/milestones/M6-lifecycle-reconnection.md) | `m6-complete` |
 | M7 | Accounts and persistence | 7 | M5 | Guests and registered users; matches and replays persisted; ADR-012 | [`M7-accounts-persistence.md`](docs/milestones/M7-accounts-persistence.md) | `m7-complete` |
 | M8 | Competitive layer | 7 | M6, M7 | Validated solo leaderboards; ranked 1v1; ADR-013 | [`M8-competitive-layer.md`](docs/milestones/M8-competitive-layer.md) | `m8-complete` |
@@ -135,9 +135,14 @@ File: `docs/milestones/M5-first-networked-race.md`. Tag when finished: `m5-compl
 | M5-T05 | Authoritative command handling              | Done        |#60|b0e96a5|2026-12-17|
 | M5-T06 | `RemoteSession` and `ViewMirror`            | Done        |#61|e90cd5a|2026-12-18|
 | M5-T07 | Lobby UI                                    | Done        |#62|62f04d2|2026-12-19|
-| M5-T08 | LAN end-to-end test and latency measurement | Done        |     |        |         |
+| M5-T08 | LAN end-to-end test and latency measurement | Done        |#65|2f6a6fb|2026-12-21|
+| M5-T09 | Upgrade Vite to a patched release (review B1) | Done        |||2026-12-23|
+| M5-T10 | M5 close-out: tracker, session log, review on record, stale cells, rate-limit deviation, M5-T06 criterion (review I3, m2 to m4) | Done        |||2026-12-23|
+| M5-T11 | Align the M6 milestone file with what M5 built (review I4) | Done        |||2026-12-23|
+| M5-T12 | Manual LAN run on a second device and record its numbers (review I2) | Not started |   |       |         |
+| M5-T13 | Make the mine layout unrecoverable from the opening: ADR, then build tasks (review I1) | Not started |   |       |         |
 
-All eight tasks of M5 are `Done`; `m5-complete` is tagged after the M5 review and its follow-ups (Prompt F), as for M3 and M4. M4-T11 and M4-T12 come before M5-T01 and are both `Done` (the exploded-mine marker adds the field `explodedMine` to `GameView`, which the protocol schemas mirror; ADR-018). Before M5-T04, do M4-T10 (when a match ends, and when the layout is released). M4-T10 and M4-T11 are M4 decision records and M4-T12 is a build task (`docs/milestones/M4-mode-framework-ghost-race.md`).
+M5-T01 to M5-T08 are the milestone's build tasks and are `Done`. M5-T09 to M5-T13 are the follow-ups of the M5 review (`docs/reviews/M5-review.md`). `m5-complete` is tagged after M5-T09 to M5-T12; M5-T13 may be deferred past the tag if that is recorded, and is settled before M7. M4-T11 and M4-T12 come before M5-T01 and are both `Done` (the exploded-mine marker adds the field `explodedMine` to `GameView`, which the protocol schemas mirror; ADR-018). Before M5-T04, do M4-T10 (when a match ends, and when the layout is released). M4-T10 and M4-T11 are M4 decision records and M4-T12 is a build task (`docs/milestones/M4-mode-framework-ghost-race.md`).
 
 ## M6 Match Lifecycle and Reconnection
 
@@ -219,4 +224,4 @@ File: `docs/milestones/M11-launch-readiness.md`. Tag when finished: `m11-complet
 | M11-T05 | Launch checklist and legal basics | Not started |     |        |         |
 | M11-T06 | Public launch and feedback loop   | Not started |     |        |         |
 
-_Total tasks: 104._
+_Total tasks: 109._
