@@ -7,7 +7,7 @@
 ## Conversation Handoff Package
 
 1. **Project context.** Browser-based competitive Minesweeper in TypeScript, OOP, pnpm monorepo (`packages/engine`, `packages/protocol`, `apps/server`, `apps/web`). MVP: 1v1 race on an identical seeded board with a guaranteed shared safe opening. The server is authoritative: it holds the real board, runs the engine, and sends clients only revealed cells; mine positions never leave the server mid-match. Clients may pipeline commands. `RemoteSession` implements the same `GameSession` interface as `LocalSession`.
-2. **Tasks:** M5-T01 to M5-T08, in order.
+2. **Tasks:** M5-T01 to M5-T08, in order; then the follow-ups of the M5 review, M5-T09 to M5-T13 (M5-T09 before M5-T12).
 3. **Prerequisites and baseline:** tag `m4-complete`. Copy the actual exported signatures of `GameMode`, `ModeRegistry`, `RaceMode`, `createGame`, `Game`, `GameEvent`, `GameView`, `Command`, `ReplayLog`, and the web `GameSession`, `PlayerAction`, `LocalSession` before starting.
 4. **Locked decisions:** ADR-001..010; Fastify + `ws` in one process (no framework like Colyseus); Zod for all message validation; single-round matches (D-03); server timestamps each command on receipt as `t = serverNow - match.startedAtServerMs`; no Redis; in-memory match storage for now.
 5. **Deliverables:** protocol schemas, `Transport` abstraction with in-memory and WebSocket implementations, server skeleton, `Match` state machine and `MatchManager`, authoritative command handling, `RemoteSession`, lobby UI, LAN end-to-end test.
@@ -96,7 +96,7 @@
 - **Implementation guidance:** `new RemoteSession(transport: Transport, clock: Clock)`. `dispatch(action)` assigns the next `seq`, sends `cmd`, and keeps the command in a pending queue (pipelining: do not wait for acks). `ViewMirror` applies `CellsRevealed`, `FlagToggled`, `GameWon`, `GameLost` events to a local `GameView`; flags are applied locally immediately (they are not hidden information) and reconciled on `delta`. The mirror cannot derive the exploded mine from events (the `delta`'s DNF notice carries no mine index, D-14); when the server gives a view that has `explodedMine` (ADR-018), the mirror's `view()` returns it unchanged, so the board has one rendering path for a local and a remote game. `elapsedMs()` uses an estimated offset from `welcome.serverTimeMs` and the countdown start. `subscribe`, `view`, `result` as in the interface, `isStuck()` as in `LocalSession` (M3-T02; the server's game is the same engine and has the same command limit), and `replayLog()` (M3-T06: `undefined` until the match has a log to give; the log holds the player's own commands and no mine position, and it must not be handed out in a way that releases the mine layout before the match result is final for both players, D-14). Errors from the server surface as a session event or callback (`onError`).
 - **Expected output:** `apps/web/src/session/RemoteSession.ts`, `ViewMirror.ts`, tests.
 - **Testing requirements:** with an in-memory server pair, a scripted game yields the same final `GameView` as `LocalSession` for the same seed; pipelined commands (five dispatches before any ack) are applied in order; out-of-order or duplicate deltas are ignored safely; a server view with `explodedMine` and `exposedMines` comes out of `view()` unchanged, and a mirror that has only seen deltas has neither; `dispose()` closes the transport; the UI components from M3 run unchanged against `RemoteSession`.
-- **Acceptance criteria:** tests pass; no UI file imports `RemoteSession` directly (only through `GameSession`).
+- **Acceptance criteria:** tests pass; no UI file imports `RemoteSession` directly (only through `GameSession`). **Amended 2026-12-23 (M5 review, m2):** the end of a match reaches the UI through class-only members of `RemoteSession` (developer decision of 2026-12-17), so the online screens under `apps/web/src/screens/lobby/` may import its types (`RemoteSession`, `RemoteMatchResult`); everything about playing the board still goes through `GameSession`.
 - **Relevant skills:** baseline.
 - **Documentation updates:** `ARCHITECTURE.md` (session adapters); TSDoc.
 - **Done in M5-T06 (choices and what later tasks rely on).** `apps/web/src/session/RemoteSession.ts`, `ViewMirror.ts`, tests, and the kit `apps/web/test/remoteKit.ts`. Developer decisions of 2026-12-17: `GameSession.subscribe` takes `GameEvent | DeltaEvent` (a server's `gameLost` has no `mineIndex`); `replayLog()` is always `undefined` for a remote game (the seed is never sent, D-14); the end-of-match signal and the lobby hand-off are class-only members of `RemoteSession` (`onMatchEnd`, `matchResult()`, `onServerMessage`, `onError`, `opponentRevealed()`), not interface members. `RemoteSession` owns the transport's one message handler from `start()`: the lobby must **not** set a handler, it sends `hello`, `create`, `join` and `ready` with `transport.send(encodeMessage(...))` and watches `welcome`, `lobby`, `countdown` and `error` through `onServerMessage`. `view()` throws before `started`. `result()` is a `GameResult` only after the `result` frame and only for a player whose own game was won or lost; a player cut off by the other's win has no `GameResult`, a `'playing'` view with the layout, and `matchResult()` (`you` is the position in `results` and `winnerIndex`). **The `result` frame is not a game event**, so the M3 `PlayScreen` never reports a finish for a remote game; the race screen of M5-T07 must use `onMatchEnd`. Details: `ARCHITECTURE.md`, "Remote session"; `DECISIONS.md`, "Remote session (M5-T06)".
@@ -128,3 +128,63 @@
 - **Relevant skills:** baseline; `/requesting-code-review`.
 - **Documentation updates:** `ARCHITECTURE.md` (D-10 measurement), `DEVELOPMENT_GUIDE.md`, `ROADMAP.md`, `CHANGELOG.md`.
 - **Done in M5-T08 (choices and what later tasks rely on).** `e2e/race.spec.ts` races two browsers on the beginner board and reads the round-trip line on the expert board (`@latency`); the board is known because `e2e/support/raceServer.ts` runs the compiled server with a scripted `Prng` (`RACE_SEED`), not because the product has a seed parameter. `RemoteSession` records the round trip of each command (`roundTripSamplesMs()`, `roundTrip()`, class-only) and the online result screen shows it. `playwright.config.ts` starts the game server on port 3000 (never reused) and then the client, and runs `@latency` as its own project after the others (`--no-deps` to run one file). The manual LAN run and its numbers are the developer's: `ARCHITECTURE.md`, "D-10 measurements", has the empty rows, and `DEVELOPMENT_GUIDE.md`, "Measuring the race by hand", the steps. The 50 ms bound is held by `e2e/server-latency.spec.ts` (the server alone, no browser); the browser's own figure is reported and guarded at 250 ms, because it failed the 50 ms bound on the first CI run on `main` (55 ms). The spec covers no disconnect, resume or forfeit (M6). See `DECISIONS.md`, "Race end-to-end test and the round trip (M5-T08)".
+
+### M5-T09 Upgrade Vite to a patched release
+
+- **Objective:** no development server of this repository has the critical advisory GHSA-p4f5-76q4-ffq7.
+- **Description:** review finding B1. `vite` 8.3.5 allows remote code execution on a network-exposed dev server, and the LAN instructions expose it.
+- **Prerequisites:** M5-T08.
+- **Implementation guidance:** change the exact pin in `package.json` and `apps/web/package.json` following the pin rules of `DECISIONS.md` (ADR-005): the newest eligible stable release that is patched.
+- **Expected output:** both `package.json` files, `pnpm-lock.yaml`.
+- **Testing requirements:** `pnpm audit:all` fails before and exits 0 after; the unit tests, the web build and the end-to-end specs pass.
+- **Acceptance criteria:** no critical or high advisory in `pnpm audit:all`; CI green.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `DECISIONS.md` (pin table, advisories), `CHANGELOG.md`.
+
+### M5-T10 M5 close-out
+
+- **Objective:** the repository says what is true about M5.
+- **Description:** review findings I3 and m2 to m4.
+- **Prerequisites:** M5-T09.
+- **Implementation guidance:** commit the tracker cells of M5-T08 and its session log as they are in the snapshot; commit the review; fix the stale "Arrives" cells of `ARCHITECTURE.md`; record the missing rate limit as an accepted deviation until M9-T03, with its condition; amend the M5-T06 criterion on UI imports of `RemoteSession`.
+- **Expected output:** documents only.
+- **Testing requirements:** `pnpm check:links`, `check:todos` and `format:check`; every item above is found in its file.
+- **Acceptance criteria:** each finding named in the description is closed in a file.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `CHANGELOG.md`, this file.
+
+### M5-T11 Align the M6 milestone file with what M5 built
+
+- **Objective:** M6 starts from true statements.
+- **Description:** review finding I4.
+- **Prerequisites:** M5-T10.
+- **Implementation guidance:** in `M6-lifecycle-reconnection.md`, use the implemented error codes and types (`bad-sequence`, `illegal-state`, `LiveGameView`, an empty `delta` as the re-acknowledgement) and list ADR-017 and ADR-018. No code changes.
+- **Expected output:** `docs/milestones/M6-lifecycle-reconnection.md`.
+- **Testing requirements:** each corrected name is compared with the source file that defines it; `pnpm check:links`.
+- **Acceptance criteria:** the M6 file names no error code or type that contradicts the code.
+- **Relevant skills:** baseline.
+- **Documentation updates:** the M6 file, `CHANGELOG.md`.
+
+### M5-T12 Manual LAN run on a second device
+
+- **Objective:** the last acceptance criterion of the milestone is shown.
+- **Description:** review finding I2. Needs the developer's hardware.
+- **Prerequisites:** M5-T09.
+- **Implementation guidance:** follow `DEVELOPMENT_GUIDE.md`, "Measuring the race by hand", on a trusted network.
+- **Expected output:** the second-device row of "D-10 measurements" in `ARCHITECTURE.md`.
+- **Testing requirements:** a race between two devices finishes and both show the same winner.
+- **Acceptance criteria:** the row is filled.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ARCHITECTURE.md`.
+
+### M5-T13 Make the mine layout unrecoverable from the opening
+
+- **Objective:** a client cannot compute the mines from what it is given.
+- **Description:** review finding I1: the seed is a uint32 and the generator is public, so the opening identifies the board.
+- **Prerequisites:** M5-T10, and a decision of the developer.
+- **Implementation guidance:** write an ADR that supersedes the generator-stability note (and what it touches of ADR-002), with a new `ReplayLog` version; then add the build tasks. Settle before M7 stores replays.
+- **Expected output:** a new ADR and new task rows.
+- **Testing requirements:** none for the ADR; the build tasks carry theirs.
+- **Acceptance criteria:** the ADR is accepted and the build tasks are listed.
+- **Relevant skills:** baseline; `/architecture`.
+- **Documentation updates:** `DECISIONS.md`, `ARCHITECTURE.md`, `ROADMAP.md`.
