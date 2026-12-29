@@ -97,7 +97,7 @@ Do not leave `HOST=0.0.0.0` on a network you do not trust: there is no rate limi
 | Read this | For |
 |---|---|
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | The concept, the MVP, what is out of scope, a glossary |
-| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 109 tasks |
+| [ROADMAP.md](ROADMAP.md) | Milestone index and the status of all 111 tasks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Diagrams, package layout, dependency rule, canonical names |
 | [DECISIONS.md](DECISIONS.md) | ADR index, open decisions, dependency pins |
 | [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | Git workflow, tooling, tests, CI, the task loop |

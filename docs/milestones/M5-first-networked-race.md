@@ -7,7 +7,7 @@
 ## Conversation Handoff Package
 
 1. **Project context.** Browser-based competitive Minesweeper in TypeScript, OOP, pnpm monorepo (`packages/engine`, `packages/protocol`, `apps/server`, `apps/web`). MVP: 1v1 race on an identical seeded board with a guaranteed shared safe opening. The server is authoritative: it holds the real board, runs the engine, and sends clients only revealed cells; mine positions never leave the server mid-match. Clients may pipeline commands. `RemoteSession` implements the same `GameSession` interface as `LocalSession`.
-2. **Tasks:** M5-T01 to M5-T08, in order; then the follow-ups of the M5 review, M5-T09 to M5-T13 (M5-T09 before M5-T12).
+2. **Tasks:** M5-T01 to M5-T08, in order; then the follow-ups of the M5 review, M5-T09 to M5-T13 (M5-T09 before M5-T12), then the build tasks of ADR-019, M5-T14 and M5-T15.
 3. **Prerequisites and baseline:** tag `m4-complete`. Copy the actual exported signatures of `GameMode`, `ModeRegistry`, `RaceMode`, `createGame`, `Game`, `GameEvent`, `GameView`, `Command`, `ReplayLog`, and the web `GameSession`, `PlayerAction`, `LocalSession` before starting.
 4. **Locked decisions:** ADR-001..010; Fastify + `ws` in one process (no framework like Colyseus); Zod for all message validation; single-round matches (D-03); server timestamps each command on receipt as `t = serverNow - match.startedAtServerMs`; no Redis; in-memory match storage for now.
 5. **Deliverables:** protocol schemas, `Transport` abstraction with in-memory and WebSocket implementations, server skeleton, `Match` state machine and `MatchManager`, authoritative command handling, `RemoteSession`, lobby UI, LAN end-to-end test.
@@ -188,3 +188,27 @@
 - **Acceptance criteria:** the ADR is accepted and the build tasks are listed.
 - **Relevant skills:** baseline; `/architecture`.
 - **Documentation updates:** `DECISIONS.md`, `ARCHITECTURE.md`, `ROADMAP.md`.
+
+### M5-T14 Engine support for server-drawn boards
+
+- **Objective:** the engine can draw a board from any `Prng`, play it and replay it.
+- **Description:** the engine half of [ADR-019](../adr/ADR-019-server-drawn-race-layouts.md).
+- **Prerequisites:** M5-T13.
+- **Implementation guidance:** `drawBoard(config, prng, policy?)`, used by `SeededBoardGenerator`, which still validates the config before it creates the `Prng` (a bad config is reported before a bad seed); `SeededReplayLog`, `LayoutReplayLog` and `ReplayLog` as their union; `validateReplayLog` and `replay` for both versions; `GhostPlayer` plays both; `GameMode.createGameOn(board)` in `RaceMode` and `TimeAttackMode` through `ModeGames`. Narrow the readers of `log.seed` in `apps/web` (ghost store, store, ghost race) so they accept version 1 only; no behavior changes there. `ReplayLogSchema` stays version 1 only. Never edit `fixtures/boards.json`.
+- **Expected output:** `packages/engine/src/`, the API-surface snapshot, the narrowing in `apps/web/src/`, tests.
+- **Testing requirements:** `drawBoard(config, createPrng(seed))` equals `SeededBoardGenerator.generate(config, seed)` and the golden boards are unchanged; a game on a drawn board and its version 2 log replay to the same view and result, also through JSON; each rule of a version 2 log is refused with `InvalidReplayError`; `ReplayLogSchema` rejects a version 2 log; the ghost store refuses one; `createGameOn` refuses a board of another config.
+- **Acceptance criteria:** tests pass; every version 1 test passes with no change of meaning; TypeDoc clean.
+- **Relevant skills:** baseline.
+- **Documentation updates:** `ARCHITECTURE.md` (generation, replay, modes, canonical names), `CHANGELOG.md`.
+
+### M5-T15 The server draws the layout
+
+- **Objective:** no seed stands behind a race board.
+- **Description:** the server half of [ADR-019](../adr/ADR-019-server-drawn-race-layouts.md); closes review finding I1.
+- **Prerequisites:** M5-T14.
+- **Implementation guidance:** remove the seed from `Match`, `MatchOptions` and `MatchData`. `MatchManager` gets an option that makes a board, by default `drawBoard(config, rng)` over `systemRng`; join codes keep using `rng`. The board is drawn when play begins and held by the match; `createGameOn` builds both games; `finalView` reads the mines from that board and no longer rebuilds them. `e2e/support/raceServer.ts` passes `drawBoard(config, createPrng(RACE_SEED))`, a new generator for each match, which gives the boards the specs expect today.
+- **Expected output:** `apps/server/src/match/`, `e2e/support/`, tests.
+- **Testing requirements:** both players of a match share one board; two matches ask for two boards; no board exists before play begins; the leak tests and the end-to-end specs pass.
+- **Acceptance criteria:** no seed remains in `apps/server/src/`; tests pass; `/code-review` run (security-sensitive).
+- **Relevant skills:** baseline; `/code-review`.
+- **Documentation updates:** `ARCHITECTURE.md` (match, race end-to-end test, known limits), `M7-accounts-persistence.md` (M7-T04 records the board, not a seed, and builds version 2 logs), `CHANGELOG.md`.

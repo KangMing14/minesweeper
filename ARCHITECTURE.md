@@ -672,6 +672,7 @@ Implemented in M5-T08 (`e2e/race.spec.ts`; `e2e/support/raceServer.ts`, `scripte
 | | Second device on Wi-Fi, server on `0.0.0.0` | | | | | | |
 
 The rows show where the time goes. The server alone answers in about a millisecond at the 95th percentile, also on one core (the server-only row and the plain Node client row); the browser's figure is 2 to 7 times the median and 10 to 100 times that at the 95th percentile, depending on how busy the machine is, because the browser, the server, `vite preview` and the runner share it. So the 50 ms sanity bound is held on the server-only figure, and the browser figure is reported with a 250 ms guard. The last row is the developer's to fill in (`DEVELOPMENT_GUIDE.md`, "Measuring the race by hand"); it is empty because a second device has not been measured.
+- **The layout of a race can be computed from the opening (M5 review, I1), until M5-T14 and M5-T15 are done.** The seed is a uint32 and the generator is public. [ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) has the server draw the layout at random instead; until then, expose the server to a trusted network only. Ranked solo has the same kind of gap and stays open (D-15).
 - **Solver bots.** Hidden mines, rate limits, impossible-speed flags and replay audits reduce cheating, but a bot that plays by deduction cannot be detected reliably. A known limit, not a bug.
 
 ## Package layout
