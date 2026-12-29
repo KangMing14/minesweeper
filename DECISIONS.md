@@ -34,7 +34,7 @@ Where decisions live: **architecture decision records (ADRs)** in `docs/adr/`, o
 
 ## ADR index
 
-Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-009 in M1-T05, ADR-010 in M4-T03, ADR-017 in M4-T10 and ADR-018 in M4-T11; all are `Accepted`. ADR-017 and ADR-018 were added after the plan's ADR-016 and are out of number order with the planned rows on purpose (ADR-011 to ADR-016 are reserved for the tasks named). Every other row stays `Planned` until its task commits the file.
+Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-009 in M1-T05, ADR-010 in M4-T03, ADR-017 in M4-T10, ADR-018 in M4-T11 and ADR-019 in M5-T13; all are `Accepted`. ADR-017, ADR-018 and ADR-019 were added after the plan's ADR-016 and are out of number order with the planned rows on purpose (ADR-011 to ADR-016 are reserved for the tasks named). Every other row stays `Planned` until its task commits the file.
 
 | ADR | Decision | Task | Status |
 |---|---|---|---|
@@ -56,6 +56,7 @@ Source: master plan, "ADR plan". ADR-001 to ADR-008 were written in M0-T06, ADR-
 | ADR-016 | Telemetry and privacy (D-13) | M10-T07 | Planned |
 | [ADR-017](docs/adr/ADR-017-race-end-and-forfeit.md) | When a race match ends, and when a forfeit applies (completes ADR-010) | M4-T10 | Accepted |
 | [ADR-018](docs/adr/ADR-018-exploded-mine-marker.md) | The exploded-mine marker: an optional `GameView.explodedMine`, released like `exposedMines` (built by M4-T12) | M4-T11 | Accepted |
+| [ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) | The server draws the mine layout of a race at random; `ReplayLog` version 2 stores the board (to be built by M5-T14 and M5-T15) | M5-T13 | Accepted |
 
 ## Errata to accepted ADRs
 
@@ -81,7 +82,7 @@ Handling rules (M0-T10). The checks are `pnpm audit:prod` in `ci` and the weekly
 
 ## Open decisions
 
-D-01 to D-11 come from spec section 3, D-12 and D-13 from the master plan, D-14 from the M0 milestone review. The working assumption is what tasks may rely on until the owning task settles it.
+D-01 to D-11 come from spec section 3, D-12 and D-13 from the master plan, D-14 from the M0 milestone review, D-15 from M5-T13. The working assumption is what tasks may rely on until the owning task settles it.
 
 | ID | Item | Working assumption | Owner | Status |
 |---|---|---|---|---|
@@ -99,11 +100,14 @@ D-01 to D-11 come from spec section 3, D-12 and D-13 from the master plan, D-14 
 | D-12 | License | All rights reserved until launch; revisit at `v1.0.0`. Decided 2026-11-09. | M0-T06 (ADR-008) | Settled by [ADR-008](docs/adr/ADR-008-license.md) |
 | D-13 | Telemetry and privacy | Working idea: the minimum useful set (errors, basic aggregate counts of matches and queue times). What, if anything, is measured is decided in M10-T07. | M10-T07 (ADR-016) | Open |
 | D-14 | Mine release in a race | Both players race the same seeded board, so the mine layout is released to a player only when the match result is final for both players; no mine data in any earlier frame, including a `delta` after a DNF. That covers `exposedMines` and the `mineIndex` of the engine's `gameLost` event (a losing chord names a mine the player did not click). A player's own finished game exposes its mines only then. | M4-T03 (ADR-010); leak test in M5-T05 | Settled by [ADR-010](docs/adr/ADR-010-race-rules.md) (the leak test of M5-T05 is still to do) |
+| D-15 | Mine secrecy in ranked solo | None. M8 as written sends the seed of a ranked run to the client (`POST /api/solo/start`), which can then compute every mine; [ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) does not cover it. | M8-T02 | Open |
 
 
 ## Generator stability (M2-T02)
 
 No ADR and no open decision. A note for the ADRs that will follow: the board and opening that `SeededBoardGenerator` gives for a `(config, seed)` are a stable contract, like the `Prng` sequence (ADR-002). The draw order, the opening rule and the mine placement are written in the TSDoc of `SeededBoardGenerator` and `SafeOpeningPolicy` and in `ARCHITECTURE.md`, "Board generation", and `packages/engine/fixtures/boards.json` pins 22 boards. Changing the output needs a new generator version (carried by `ReplayLog.version`, M2-T04) and an ADR that supersedes this note; old versions must stay replayable. Also recorded here: a config whose mines do not fit around any opening zone is rejected by the generator, whatever the seed (D-01 working presets are unaffected; the densest classic board, expert 99 of 480, has a large margin).
+
+**Superseded in part by [ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) (M5-T13):** a server-run game no longer takes its board from a seed. The stability promise above still holds for every seeded board and every version 1 log.
 
 ## Game creation and the opening (M2-T03)
 
@@ -513,6 +517,15 @@ No ADR and no open decision. The review is `docs/reviews/M5-review.md`.
 - **Accepted deviation: no rate limit until M9-T03** (review I3, accepted by the developer on 2026-12-23). The Global Constraints require every inbound message to be validated, size-limited and rate-limited. The first two hold; there is no rate limit and no cap on connections or matches, and six-character join codes can be guessed without limit. **Condition:** the server is exposed only to a trusted network until M9-T03 is done. M9-T02 deploys staging before M9-T03 in numeric order, so that deployment must not be reachable publicly until then.
 - **M6 text (review I4).** The developer's choice is to keep the error codes that M5 implemented; the M6 milestone file was changed to match the code (M5-T11).
 - **Still open.** M5-T12 (LAN run on a second device) and M5-T13 (the layout can be computed from the opening, review I1).
+
+## Server-drawn race layouts (M5-T13)
+
+[ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) is written and `Accepted`. No code and no new dependency. A note for the tasks that follow.
+
+- **What the developer decided (2026-12-26).** (1) The server draws the layout at random, over a 128-bit seed with a ChaCha20 generator, a 128-bit seed with `sfc32`, or deferring. (2) Ranked solo is left open for M8 (D-15); the author had recommended requiring a server-run game.
+- **Choices made by the author, not yet changed by the developer.** The names `drawBoard`, `SeededReplayLog`, `LayoutReplayLog` and `GameMode.createGameOn`; the validation rules of a version 2 log; `ReplayLogSchema` stays version 1 only; the split into M5-T14 (engine) and M5-T15 (server); neither blocks the `m5-complete` tag, and both come before M7-T04.
+- **For M8-T02.** D-15 must be settled first. Replay validation alone does not help: the client that is given the seed can play a real, valid log with every mine known.
+
 
 ## ADR-005 input: dependency pins
 

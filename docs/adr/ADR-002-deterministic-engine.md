@@ -1,6 +1,6 @@
 # ADR-002: Deterministic engine
 
-- Status: Accepted
+- Status: Accepted. Superseded in part by [ADR-019](ADR-019-server-drawn-race-layouts.md) (the input of a server-run game).
 - Date: 2026-11-09
 - Task: M0-T06
 - Settles: none
