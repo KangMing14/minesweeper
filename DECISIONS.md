@@ -523,8 +523,9 @@ No ADR and no open decision. The review is `docs/reviews/M5-review.md`.
 [ADR-019](docs/adr/ADR-019-server-drawn-race-layouts.md) is written and `Accepted`. No code and no new dependency. A note for the tasks that follow.
 
 - **What the developer decided (2026-12-26).** (1) The server draws the layout at random, over a 128-bit seed with a ChaCha20 generator, a 128-bit seed with `sfc32`, or deferring. (2) Ranked solo is left open for M8 (D-15); the author had recommended requiring a server-run game.
-- **Choices made by the author, not yet changed by the developer.** The names `drawBoard`, `SeededReplayLog`, `LayoutReplayLog` and `GameMode.createGameOn`; the validation rules of a version 2 log; `ReplayLogSchema` stays version 1 only; the split into M5-T14 (engine) and M5-T15 (server); neither blocks the `m5-complete` tag, and both come before M7-T04.
+- **Choices made by the author, not changed by the developer.** The names `drawBoard`, `SeededReplayLog`, `LayoutReplayLog` and `GameMode.createGameOn`; the validation rules of a version 2 log; `ReplayLogSchema` stays version 1 only; the split into M5-T14 (engine) and M5-T15 (server); neither blocks the `m5-complete` tag, and both come before M7-T04.
 - **For M8-T02.** D-15 must be settled first. Replay validation alone does not help: the client that is given the seed can play a real, valid log with every mine known.
+- **Verification.** Documents only. The developer reports the task green on their machine (reported, not seen by the author).
 
 
 ## ADR-005 input: dependency pins

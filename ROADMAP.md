@@ -140,11 +140,11 @@ File: `docs/milestones/M5-first-networked-race.md`. Tag when finished: `m5-compl
 | M5-T10 | M5 close-out: tracker, session log, review on record, stale cells, rate-limit deviation, M5-T06 criterion (review I3, m2 to m4) |Done|#66|7c4eece|2026-12-23|
 | M5-T11 | Align the M6 milestone file with what M5 built (review I4) |Done|#66|7c4eece|2026-12-23|
 | M5-T12 | Manual LAN run on a second device and record its numbers (review I2) | Not started |   |       |         |
-| M5-T13 | Make the mine layout unrecoverable from the opening: ADR, then build tasks (review I1) | Not started |   |       |         |
+| M5-T13 | Make the mine layout unrecoverable from the opening: ADR, then build tasks (review I1) | Done |   |       |         |
 | M5-T14 | Engine: `drawBoard`, `ReplayLog` version 2 and `GameMode.createGameOn` (ADR-019) | Not started |   |       |         |
 | M5-T15 | Server: draw the layout of a match at random (ADR-019) | Not started |   |       |         |
 
-M5-T01 to M5-T08 are the milestone's build tasks and are `Done`. M5-T09 to M5-T13 are the follow-ups of the M5 review (`docs/reviews/M5-review.md`). `m5-complete` is tagged after M5-T09 to M5-T12; M5-T13 may be deferred past the tag if that is recorded, and is settled before M7. M5-T14 and M5-T15 build ADR-019 (from M5-T13); they do not block the tag, M5-T15 needs M5-T14, and both are done before M7-T04 stores replays. M4-T11 and M4-T12 come before M5-T01 and are both `Done` (the exploded-mine marker adds the field `explodedMine` to `GameView`, which the protocol schemas mirror; ADR-018). Before M5-T04, do M4-T10 (when a match ends, and when the layout is released). M4-T10 and M4-T11 are M4 decision records and M4-T12 is a build task (`docs/milestones/M4-mode-framework-ghost-race.md`).
+M5-T01 to M5-T08 are the milestone's build tasks and are `Done`. M5-T09 to M5-T13 are the follow-ups of the M5 review (`docs/reviews/M5-review.md`). `m5-complete` is tagged after M5-T09 to M5-T12; M5-T13 is `Done` (ADR-019). M5-T14 and M5-T15 build ADR-019 (from M5-T13); they do not block the tag, M5-T15 needs M5-T14, and both are done before M7-T04 stores replays. M4-T11 and M4-T12 come before M5-T01 and are both `Done` (the exploded-mine marker adds the field `explodedMine` to `GameView`, which the protocol schemas mirror; ADR-018). Before M5-T04, do M4-T10 (when a match ends, and when the layout is released). M4-T10 and M4-T11 are M4 decision records and M4-T12 is a build task (`docs/milestones/M4-mode-framework-ghost-race.md`).
 
 ## M6 Match Lifecycle and Reconnection
 
